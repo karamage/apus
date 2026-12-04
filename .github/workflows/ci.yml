@@ -1,0 +1,27 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Test
+        run: scripts/test.sh
+      - name: Bundle
+        run: scripts/bundle.sh
+      - name: Size budget
+        # バイナリが 2 MB を超えたら落とす。軽さは機能のひとつ
+        run: |
+          size=$(stat -f %z build/Apus.app/Contents/MacOS/Apus)
+          echo "binary: $size bytes"
+          test "$size" -lt 2097152
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Apus.app
+          path: build/Apus.app

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apus — Xcode なしで書く Swift</title>
+<meta name="description" content="Xcode なしで Swift を書ける、Claude Code 入りの macOS ネイティブエディタ。1.8 MB、メモリ約 50 MB、依存ライブラリなし。">
+<meta name="theme-color" content="#121a2b">
+<meta property="og:title" content="Apus — Swift, without the weight">
+<meta property="og:description" content="Xcode なしで Swift を書ける、Claude Code 入りの macOS ネイティブエディタ。">
+<meta property="og:image" content="../media/agent.jpg">
+<link rel="icon" href="../media/icon.png">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="horizon" aria-hidden="true"><i></i></div>
+
+<header class="hero">
+  <nav class="nav" aria-label="メイン">
+    <a class="mark" href="./"><img src="../media/icon.png" alt="" width="26" height="26">Apus</a>
+    <ul>
+      <li class="hide-sm"><a href="#claude">Claude</a></li>
+      <li class="hide-sm"><a href="#xcode">Xcode なしの範囲</a></li>
+      <li><a href="#install">インストール</a></li>
+      <li><a href="../" hreflang="en" lang="en">English</a></li>
+    </ul>
+  </nav>
+  <svg class="flight" aria-hidden="true"><path class="halo"/><path class="glow"/><path class="core"/></svg>
+  <div class="hero-copy">
+    <p><strong>Xcode を開かずに Swift を書く、</strong>macOS ネイティブのエディタ。隣では Claude が手を貸します。</p>
+    <div class="actions">
+      <a class="button" href="#install">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4 7l4 4 4-4M2.5 14h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Apus をインストール
+      </a>
+      <a class="link" href="https://github.com/apus-ide/apus">GitHub のソース<span>MIT</span></a>
+    </div>
+  </div>
+  <h1 class="wordmark" lang="en">Apus</h1>
+</header>
+<div class="ground">
+  <ul class="facts">
+    <li>アプリ <b>1.8 MB</b></li>
+    <li>プロジェクトを開いてメモリ <b>約 50 MB</b></li>
+    <li>依存ライブラリ <b>0</b></li>
+    <li>macOS 14 以降</li>
+  </ul>
+</div>
+
+<main>
+  <section class="weight" aria-labelledby="weight-title">
+    <h2 class="lede" id="weight-title">名前は、ほとんど地上に降りない鳥、アマツバメから。</h2>
+    <div class="prose">
+      <p>Apus は一瞬で起動し、作業中も軽いままです。Swift と AppKit で書かれていて、依存ライブラリはありません。広い面は大きなビットマップではなく Core Animation のレイヤーで描いています。</p>
+      <p>それ以外は、Mac にすでにある道具を使います。Command Line Tools の Swift コンパイラと <code>sourcekit-lsp</code>、そして手元の <code>claude</code> です。</p>
+    </div>
+    <div class="prose">
+      <p><strong>このページのスクリーンショットを全部合わせると、アプリ本体より重くなります。</strong>実行ファイルが 2 MB を超えるとビルドが落ちるので、この関係は崩れません。</p>
+    </div>
+    <figure class="scale">
+      <div class="row apus">
+        <span class="name">Apus の実行ファイル<small>リリースビルド、strip 済み</small></span>
+        <span class="bar"><i style="--w: 39%"></i></span>
+        <span class="value">853 KB</span>
+      </div>
+      <div class="row apus">
+        <span class="name">Apus.app<small>アイコンと Info.plist を含む</small></span>
+        <span class="bar"><i style="--w: 82%"></i></span>
+        <span class="value">1.8 MB</span>
+      </div>
+      <div class="row">
+        <span class="name">このページの画像<small>JPEG 7 枚とアイコン</small></span>
+        <span class="bar"><i style="--w: 91%"></i></span>
+        <span class="value">2.0 MB</span>
+      </div>
+      <figcaption>Apple シリコン、macOS 26 で測った値です。プロジェクトを開いた状態で Apus のメモリは約 50 MB です。sourcekit-lsp は別のプロセスで動き、さらに約 10 MB を使います。</figcaption>
+    </figure>
+  </section>
+
+  <section class="editor split" aria-labelledby="editor-title">
+    <div class="text">
+      <h2 class="lede" id="editor-title">Swift を、人と同じように読むエディタ。</h2>
+      <div class="prose">
+        <p>手書きの Swift 字句解析器が、打つそばからコードを色分けします。自分で宣言した名前だけが金色になるので、ファイルの骨格がひと目で読めます。</p>
+        <p>補完、診断、定義へのジャンプは <code>sourcekit-lsp</code> が担います。エラーは別の一覧ではなく、該当する行の末尾に出ます。</p>
+      </div>
+    </div>
+    <figure class="shot"><img src="../media/complete.jpg" alt="Swift ファイルで tasks.rem の補完候補を表示している Apus のエディタ" width="2400" height="1450" loading="lazy" decoding="async"></figure>
+  </section>
+
+  <section class="claude" id="claude" aria-labelledby="claude-title">
+    <div class="split flip">
+      <div class="text">
+        <h2 class="lede" id="claude-title">Claude が書き、残すかどうかはあなたが決める。</h2>
+        <ul class="points">
+          <li><b>Ask と Edit</b>Ask モードはプロジェクトを読んで答えます。Edit モードはファイルを書き換え、<code>swift build</code> や <code>swift test</code> で確かめるところまで行います。</li>
+          <li><b>変更はすべて差分で見える</b>Edit モードで動かす前に、Apus がファイルの中身を覚えておきます。終わったら変わったところを示し、ファイルごとに残すか戻すかを選べます。</li>
+          <li><b>その場で書き換える</b>コードを選んで <kbd>⌘</kbd> <kbd>K</kbd> を押し、どうしたいかを書きます。選んだ範囲が新しいコードに置き換わります。</li>
+          <li><b>Fix with Claude</b>ビルドが失敗したら、ボタンひとつでエラーを Claude に渡せます。</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="../media/agent.jpg" alt="Claude パネルで TaskStore.swift の修正内容を説明している Apus" width="2400" height="1450" loading="lazy" decoding="async"></figure>
+    </div>
+    <figure class="shot wide"><img src="../media/review.jpg" alt="Claude の変更を行単位の差分で確認する画面。Revert file と Keep all のボタンがある" width="2400" height="1450" loading="lazy" decoding="async"></figure>
+    <div class="prose wide">
+      <p><strong>いつものログインで、手元のマシンで、開いたフォルダの中だけで。</strong>Apus は手元の <code>claude -p</code> を、いつもの Claude Code のログインのまま動かします。API キーも Apus のサーバーもありません。実行のたびに <code>--permission-mode dontAsk</code> を付け、他の設定がどうであっても、開いたフォルダの外の読み書きを止めます。</p>
+    </div>
+  </section>
+
+  <section class="build split" aria-labelledby="build-title">
+    <div class="text">
+      <h2 class="lede" id="build-title">ビルドも実行もテストも、キーひとつ。</h2>
+      <div class="prose">
+        <p><kbd>⌘</kbd><kbd>B</kbd>、<kbd>⌘</kbd><kbd>R</kbd>、<kbd>⌘</kbd><kbd>U</kbd> で <code>swift build</code>、<code>swift run</code>、<code>swift test</code> が走ります。単体の <code>.swift</code> ファイルはスクリプトとして動きます。</p>
+        <p>コンパイラのエラーはその行へのリンクになります。何かが動いている間は、ウィンドウ上端の線を光の点が流れます。</p>
+      </div>
+    </div>
+    <figure class="shot"><img src="../media/build.jpg" alt="Apus でビルドが失敗し、TaskStore.swift の 55 行目へのリンクと Fix with Claude ボタンが出ている" width="2400" height="1450" loading="lazy" decoding="async"></figure>
+  </section>
+
+  <section class="xcode" id="xcode" aria-labelledby="xcode-title">
+    <h2 class="lede" id="xcode-title">Xcode は開かない。</h2>
+    <div class="prose">
+      <p>Swift パッケージ、スクリプト、エディタの機能はすべて、無料の Command Line Tools だけで動きます。iOS アプリのビルドには iOS SDK とシミュレータが要り、Apple はこの 2 つを Xcode.app の中でしか配っていません。Xcode が入っていれば、Apus はそれを裏で呼び出します。</p>
+    </div>
+    <div class="columns">
+      <div>
+        <h3>Command Line Tools だけで動く</h3>
+        <ul>
+          <li>Swift パッケージのビルド、実行、テスト</li>
+          <li>Swift スクリプトと単体の .swift ファイル</li>
+          <li>補完、診断、定義へのジャンプ</li>
+          <li>Claude への質問、編集、⌘K の書き換え</li>
+        </ul>
+      </div>
+      <div class="later">
+        <h3>Xcode が入っていれば <span>（起動はしない）</span></h3>
+        <ul>
+          <li>.xcodeproj と .xcworkspace のビルド</li>
+          <li>iOS アプリのビルド、シミュレータへのインストールと起動</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="keys" aria-labelledby="keys-title">
+    <h2 class="lede" id="keys-title">どの機能も、数回のキー操作で。</h2>
+    <dl>
+      <div><dt>ファイルを開く</dt><dd><kbd>⌘</kbd><kbd>P</kbd></dd></div>
+      <div><dt>コマンドパレット</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd></dd></div>
+      <div><dt>Claude に聞く</dt><dd><kbd>⌘</kbd><kbd>L</kbd></dd></div>
+      <div><dt>選択範囲を書き換える</dt><dd><kbd>⌘</kbd><kbd>K</kbd></dd></div>
+      <div><dt>変更を確認する</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>D</kbd></dd></div>
+      <div><dt>定義へ移動</dt><dd><kbd>⌃</kbd><kbd>⌘</kbd><kbd>D</kbd></dd></div>
+      <div><dt>ビルド、実行、テスト</dt><dd><kbd>⌘</kbd><kbd>B</kbd><kbd>R</kbd><kbd>U</kbd></dd></div>
+      <div><dt>止める</dt><dd><kbd>⌘</kbd><kbd>.</kbd></dd></div>
+      <div><dt>コメントの切り替え</dt><dd><kbd>⌘</kbd><kbd>/</kbd></dd></div>
+    </dl>
+    <figure class="shot wide"><img src="../media/palette.jpg" alt="あいまい検索でファイルを絞り込んでいる Apus のコマンドパレット" width="2400" height="1450" loading="lazy" decoding="async"></figure>
+  </section>
+
+  <section class="install" id="install" aria-labelledby="install-title">
+    <h2 class="lede" id="install-title">インストールは 1 分で。</h2>
+    <div class="prose">
+      <p>macOS 14 以降と Command Line Tools が必要です。Claude を使うには <a href="https://claude.com/claude-code">Claude Code</a> を入れて、ターミナルで一度ログインしておいてください。</p>
+    </div>
+    <pre id="install-steps"><button class="copy" type="button" data-copy="#install-code" data-done="コピーしました">コピー</button><code id="install-code"><span class="c"># Command Line Tools がなければ、最初に一度だけ</span>
+<span class="p">$ </span>xcode-select --install
+
+<span class="p">$ </span>git clone https://github.com/apus-ide/apus.git
+<span class="p">$ </span>cd apus
+<span class="p">$ </span>scripts/install.sh
+<span class="p">$ </span>apus .</code></pre>
+    <div class="prose needs">
+      <p><code>scripts/install.sh</code> は Apus.app を作って /Applications に入れ、<code>apus</code> コマンドを追加します。アプリはアドホック署名なので、初回は右クリックから「開く」を選んでください。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Apus は MIT ライセンスのフリーソフトウェアです。Apple や Anthropic とは関係ありません。</span>
+  <span><a href="https://github.com/apus-ide/apus">GitHub</a><span class="lang"><a href="../" hreflang="en" lang="en">English</a></span></span>
+</footer>
+
+<script src="../site.js" defer></script>
+</body>
+</html>
