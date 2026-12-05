@@ -28,7 +28,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>Apus</string>
   <key>CFBundleDisplayName</key><string>Apus</string>
-  <key>CFBundleIdentifier</key><string>io.github.apus-ide.Apus</string>
+  <key>CFBundleIdentifier</key><string>io.github.karamage.Apus</string>
   <key>CFBundleExecutable</key><string>Apus</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
