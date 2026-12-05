@@ -21,9 +21,26 @@ scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette in
 
 ## Layout
 
-- `Sources/ApusCore/` — Foundation only, fully tested: the Swift lexer (`SwiftLexer`, `TokenDiff`), fuzzy matching, JSON-RPC framing and the LSP client, `claude` stream-json parsing and invocation (`Claude.swift`), project/git scanning, build planning and compiler output parsing, Myers line diff and `ProjectSnapshot`.
-- `Sources/Apus/` — the AppKit app. `MainWindow.swift` wires everything; `Editor.swift` is the TextKit 1 editor, gutter, tabs and completion popup; `Agent.swift` is the Claude panel and `AgentSession`; `Overlays.swift` holds the command palette, change review, ⌘K prompt and welcome screen; `Chrome.swift` holds the horizon line, title strip, status bar, sidebar and console.
-- `Tests/ApusCoreTests/` — Swift Testing. `Fixtures/stream.jsonl` is a real (sanitized) `claude -p --output-format stream-json` transcript.
+- `Sources/ApusCore/` — Foundation only, fully tested. One folder per area:
+  - `Syntax/` — `SwiftLexer` and `TokenDiff` (syntax coloring)
+  - `LSP/` — JSON-RPC framing, LSP value types, snippets, `LSPClient`
+  - `Claude/` — stream-json parsing (`ClaudeEvent`), `ToolSummary`, `ClaudeInvocation` (the lockdown arguments), `ClaudeRun`
+  - `Build/` — `Toolchain`, `BuildPlanner`, `BuildOutputParser`, `XcodeProject`
+  - `Project/` — `ProjectScanner`, `PathKey`, `GitInfo`
+  - `Diff/` — Myers `LineDiff` and `ProjectSnapshot`
+  - `Search/` — fuzzy matching
+  - `Support/` — `JSON`, login-shell `Environment`, `Shell` and `StreamingProcess`
+- `Sources/Apus/` — the AppKit app. One folder per part of the window:
+  - `App/` — `main.swift`, `AppDelegate` (menus), `LSPCheck`, `debugLog`
+  - `Window/` — `MainWindowController` wires everything. Its stored state and layout live in `MainWindowController.swift`; behaviour is split into `MainWindowController+Welcome/Workspace/Build/Claude/Panels/Menu/Snapshot.swift`
+  - `Workspace/` — `Workspace`, `Document`, `Highlighter`, `FileWatcher`
+  - `Editor/` — the TextKit 1 editor (`CodeTextView`), `GutterView`, `TabBar`, `EditorView`, `CompletionPopup`
+  - `Agent/` — `AgentSession`, `AgentPanel`, composer, changes bar, empty state, `Markdown` rendering
+  - `Overlays/` — `OverlayView`, `CommandPalette`, `ChangeReview` + `DiffTextView`, ⌘K `InlinePrompt`, `WelcomeView`
+  - `Chrome/` — horizon line, title strip, status bar
+  - `Sidebar/` — file tree; `Console/` — build output and problems
+  - `Theme/` — `Theme`, shared controls (`SurfaceView`, `RuleView`, `FlatButton`), small AppKit extensions, `MemoryGauge`
+- `Tests/ApusCoreTests/` — Swift Testing, one file per `ApusCore` area (`LexerTests`, `LSPTests`, `ClaudeTests`, ...). `Fixtures/stream.jsonl` is a real (sanitized) `claude -p --output-format stream-json` transcript.
 
 ## Rules that matter
 

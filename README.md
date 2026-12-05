@@ -148,7 +148,7 @@ Every run is locked down the same way:
 - **Ask** mode allows reading only. **Edit** mode adds editing files in the project and running `swift build`, `swift test` and read-only `git` commands.
 - Before an Edit run, Apus remembers the text files in the project. Afterwards it shows what changed and can put any file back.
 
-The exact arguments live in [`Sources/ApusCore/Claude.swift`](Sources/ApusCore/Claude.swift) and are covered by tests.
+The exact arguments live in [`Sources/ApusCore/Claude/ClaudeInvocation.swift`](Sources/ApusCore/Claude/ClaudeInvocation.swift) and are covered by tests.
 
 ## FAQ
 

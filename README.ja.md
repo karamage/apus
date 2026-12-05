@@ -148,7 +148,7 @@ Apus は手元の `claude -p` を `--output-format stream-json` 付きで起動�
 - **Ask** モードで許すのは読むことだけです。**Edit** モードでは、プロジェクト内のファイル編集と、`swift build`、`swift test`、読み取りだけの `git` コマンドを許します。
 - Edit モードで実行する前に、プロジェクト内のテキストファイルの中身を覚えておきます。実行後は変わったところを示し、どのファイルでも元に戻せます。
 
-実際に渡している引数は [`Sources/ApusCore/Claude.swift`](Sources/ApusCore/Claude.swift) にあり、テストで確かめています。
+実際に渡している引数は [`Sources/ApusCore/Claude/ClaudeInvocation.swift`](Sources/ApusCore/Claude/ClaudeInvocation.swift) にあり、テストで確かめています。
 
 ## よくある質問
 
