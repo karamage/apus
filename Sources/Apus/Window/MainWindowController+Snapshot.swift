@@ -42,6 +42,8 @@ extension MainWindowController {
                 self.typeWhenLanguageServerReady(env, attempts: 40)
             case "working":
                 self.horizon.set(.working(Theme.dawn))
+            case "vim":
+                self.playVimKeys(env["APUS_VIM_KEYS"] ?? "jjwwdwviw")
             default: break
             }
         }
@@ -49,6 +51,22 @@ extension MainWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             self?.capture(to: env["APUS_SNAPSHOT"]!)
             NSApp.terminate(nil)
+        }
+    }
+
+    /// Vim モードを（設定には残さずに）有効にし、本物のキーイベントを keyDown に流す
+    func playVimKeys(_ keys: String) {
+        editor.vimEnabled = true
+        editor.resetVim()
+        window?.makeFirstResponder(editor.textView)
+        for ch in keys {
+            let text = String(ch)
+            let code: UInt16 = ch == "\u{1B}" ? 53 : 0
+            guard let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window?.windowNumber ?? 0,
+                context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code)
+            else { continue }
+            editor.textView.keyDown(with: event)
         }
     }
 

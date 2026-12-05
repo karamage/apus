@@ -121,6 +121,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         sidebar.onOpen = { [weak self] url in self?.open(url) }
         editor.onActiveDocumentChanged = { [weak self] document in self?.activeDocumentChanged(document) }
         editor.onSelectionChanged = { [weak self] in self?.updatePosition() }
+        editor.onVimStatusChanged = { [weak self] text, active in self?.statusBar.vim = (text, active) }
         editor.onInlineAI = { [weak self] document, range in self?.showInlinePrompt(document, range) }
         editor.onOpenLocation = { [weak self] url, position in self?.open(url, line: position.line, column: position.character) }
         console.onOpenIssue = { [weak self] issue in self?.open(URL(fileURLWithPath: issue.path), line: issue.line - 1, column: issue.column - 1) }

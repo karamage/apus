@@ -5,6 +5,8 @@ import ApusCore
 final class CodeTextView: NSTextView {
     weak var editor: EditorView?
     var currentLineColor = Theme.currentLine
+    /// Vim のノーマルモードとビジュアルモード。カーソルを文字幅のブロックで描く
+    var vimBlockCursor = false
 
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
@@ -14,6 +16,7 @@ final class CodeTextView: NSTextView {
             let lineRect = rectForLine(containing: selectedRange().location)
             currentLineColor.setFill()
             NSRect(x: 0, y: lineRect.minY, width: bounds.width, height: lineRect.height).fill()
+            if vimBlockCursor { drawBlockCursor(in: lineRect) }
         }
         // 波線と、行末に置く診断メッセージ
         let visibleGlyphs = layoutManager.glyphRange(forBoundingRect: rect, in: textContainer)
@@ -73,6 +76,27 @@ final class CodeTextView: NSTextView {
         let glyph = layoutManager.glyphIndexForCharacter(at: min(location, max(0, length - 1)))
         return layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
             .offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+    }
+
+    /// 文字の下に敷くので、カーソルの上の文字も読める。点滅はさせない
+    private func drawBlockCursor(in lineRect: NSRect) {
+        guard let layoutManager, let textContainer else { return }
+        let ns = string as NSString
+        let location = selectedRange().location
+        var x = lineRect.minX + textContainer.lineFragmentPadding
+        var width = ("m" as NSString).size(withAttributes: [.font: Theme.code]).width
+        if location < ns.length {
+            let glyph = layoutManager.glyphIndexForCharacter(at: location)
+            let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            x = fragment.minX + layoutManager.location(forGlyphAt: glyph).x + textContainerOrigin.x
+            if ns.character(at: location) != 0x0A {
+                let glyphs = layoutManager.glyphRange(
+                    forCharacterRange: ns.rangeOfComposedCharacterSequence(at: location), actualCharacterRange: nil)
+                width = max(2, layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer).width)
+            }
+        }
+        Theme.dawn.withAlphaComponent(0.4).setFill()
+        NSRect(x: x, y: lineRect.minY + 1, width: width, height: lineRect.height - 2).fill(using: .sourceOver)
     }
 
     private func drawSquiggle(_ range: NSRange, _ color: NSColor) {
@@ -300,6 +324,7 @@ final class CodeTextView: NSTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if editor?.handleVimKey(event) == true { return }
         if let editor, editor.completion.isVisible {
             switch event.keyCode {
             case 125: editor.completion.move(1); return  // ↓
@@ -334,6 +359,8 @@ final class CodeTextView: NSTextView {
             return
         }
         super.mouseDown(with: event)
+        // ドラッグが終わってから戻ってくる
+        editor?.vimMouseSelection()
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {

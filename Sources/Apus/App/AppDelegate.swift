@@ -1,7 +1,7 @@
 import AppKit
 import ApusCore
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var controllers: [MainWindowController] = []
     private var pendingPaths: [String] = []
 
@@ -172,6 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item(L("Toggle Comment"), #selector(MainWindowController.toggleComment(_:)), "/"),
             item(L("Indent"), #selector(MainWindowController.indentLines(_:)), "]"),
             item(L("Outdent"), #selector(MainWindowController.outdentLines(_:)), "["),
+            .separator(),
+            vimMenuItem(),
         ])
         submenu(L("View"), [
             item(L("Command Palette…"), #selector(MainWindowController.commandPalette(_:)), "p", [.command, .shift]),
@@ -212,6 +214,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         main.addItem(windowItem)
         NSApp.windowsMenu = windowMenu
         return main
+    }
+
+    // MARK: Vim
+
+    private func vimMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: L("Vim Mode"), action: #selector(toggleVimMode(_:)), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func toggleVimMode(_ sender: Any?) { VimSetting.toggle() }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleVimMode(_:)) { item.state = VimSetting.enabled ? .on : .off }
+        return true
     }
 
     // MARK: Language

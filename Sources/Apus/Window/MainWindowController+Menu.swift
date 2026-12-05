@@ -136,6 +136,7 @@ extension MainWindowController {
             PaletteCommand("Make text bigger", "文字を大きく", key: "⌘+") { [weak self] in self?.biggerFont(nil) },
             PaletteCommand("Make text smaller", "文字を小さく", key: "⌘−") { [weak self] in self?.smallerFont(nil) },
             PaletteCommand("Open folder…", "フォルダを開く…", key: "⌘O") { [weak self] in self?.openFolderPanel() },
+            PaletteCommand("Toggle Vim mode", "Vim モードの切り替え", key: "") { VimSetting.toggle() },
         ]
     }
 }

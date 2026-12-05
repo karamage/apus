@@ -9,6 +9,8 @@ final class StatusBar: NSView {
     var lspState: Workspace.LSPState = .off { didSet { needsDisplay = true } }
     var activity: String = "" { didSet { needsDisplay = true } }
     var language: String = "" { didSet { needsDisplay = true } }
+    /// Vim のモード（NORMAL など）と入力途中のキー。Vim を使っていなければ空
+    var vim: (text: String, active: Bool) = ("", false) { didSet { needsDisplay = true } }
     var onProblemsClicked: (() -> Void)?
     private var memory: Double = 0
     private var timer: Timer?
@@ -60,6 +62,7 @@ final class StatusBar: NSView {
         x -= 10
         _ = item("\(problems.warnings)", symbol: "exclamationmark.triangle", color: problems.warnings > 0 ? Theme.warning : Theme.muted)
         problemsRect = NSRect(x: problemStart - 4, y: 0, width: x - problemStart, height: bounds.height)
+        if !vim.text.isEmpty { _ = item(vim.text, color: vim.active ? Theme.text : Theme.muted) }
         if !activity.isEmpty { _ = item(activity, color: Theme.text) }
 
         // 右から詰める

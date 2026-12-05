@@ -19,6 +19,11 @@ final class EditorView: NSView, NSTextViewDelegate {
     var onSelectionChanged: (() -> Void)?
     var onInlineAI: ((Document, NSRange) -> Void)?
     var onOpenLocation: ((URL, LSPPosition) -> Void)?
+    var onVimStatusChanged: ((String, Bool) -> Void)?
+    let vim = VimEngine()
+    var vimEnabled = VimSetting.enabled
+    var vimMessage: String?
+    var knownPasteboardChange = -1
     private var completionTask: Task<Void, Never>?
     private var gutterWidth: NSLayoutConstraint!
     private var markedRange: NSRange?
@@ -88,6 +93,7 @@ final class EditorView: NSView, NSTextViewDelegate {
             self.close(self.tabs[index])
         }
         showEmpty(true)
+        NotificationCenter.default.addObserver(self, selector: #selector(vimSettingChanged), name: VimSetting.changed, object: nil)
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -163,14 +169,16 @@ final class EditorView: NSView, NSTextViewDelegate {
         scrollView.contentView.scroll(to: document.scrollOrigin)
         scrollView.reflectScrolledClipView(scrollView.contentView)
         window?.makeFirstResponder(textView)
+        resetVim()
         refreshTabs()
         textView.needsDisplay = true
         gutter.needsDisplay = true
         onActiveDocumentChanged?(document)
     }
 
-    func close(_ document: Document) {
-        if document.isDirty {
+    /// discard は :q! のとき。未保存の変更を確かめずに捨てる
+    func close(_ document: Document, discard: Bool = false) {
+        if document.isDirty, !discard {
             let alert = NSAlert()
             alert.messageText = L("Save changes to {0}?", document.name)
             alert.informativeText = L("Your changes will be lost if you close without saving.")
@@ -191,6 +199,7 @@ final class EditorView: NSView, NSTextViewDelegate {
             } else {
                 layoutManager.replaceTextStorage(NSTextStorage())
                 showEmpty(true)
+                updateVimAppearance()
                 onActiveDocumentChanged?(nil)
             }
         }

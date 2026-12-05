@@ -38,6 +38,7 @@ extension Language {
         "Use Selection for Find": "選択部分で検索",
         "Toggle Comment": "コメントの切り替え",
         "Indent": "インデント",
+        "Vim Mode": "Vim モード",
         "Outdent": "インデント解除",
         "View": "表示",
         "Command Palette…": "コマンドパレット…",
@@ -215,5 +216,14 @@ extension Language {
         "Xcode Project": "Xcode プロジェクト",
         "Xcode Workspace": "Xcode ワークスペース",
         "Folder": "フォルダ",
+
+        // Apus/Editor/EditorView+Vim.swift
+        "No write since last change (add ! to override)": "変更が保存されていません（! を付けると破棄して閉じます）",
+
+        // ApusCore/Vim/VimEngine.swift
+        "No previous search": "前回の検索がありません",
+        "Pattern not found: {0}": "パターンが見つかりません: {0}",
+        "Not an editor command: {0}": "エディタのコマンドではありません: {0}",
+        "{0} substitutions": "{0} か所を置換しました",
     ]
 }
