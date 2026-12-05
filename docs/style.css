@@ -75,7 +75,8 @@ img { display: block; max-width: 100%; height: auto; }
 .hero .flight .glow { stroke: var(--dawn); stroke-width: 8; opacity: .14; }
 .hero .flight .halo { stroke: var(--dawn); stroke-width: 24; opacity: .04; }
 .hero-copy {
-  position: relative; align-self: end;
+  /* 大きな名前（.wordmark）の行の高さがボタンに重なるので、手前に出してクリックを受ける */
+  position: relative; z-index: 1; align-self: end;
   padding: 0 var(--gutter) 34px;
   max-width: 44rem;
 }
