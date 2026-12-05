@@ -2,16 +2,27 @@
 # Xcode を使わずに Apus.app を組み立てる。
 #   scripts/bundle.sh            # このマシンの CPU 向け
 #   scripts/bundle.sh universal  # Apple Silicon と Intel の両方
-# 出力: build/Apus.app（アドホック署名）
+# 出力: build/Apus.app（アドホック署名。APUS_SIGN_IDENTITY を渡すとその証明書で署名する）
 set -eu
 cd "$(dirname "$0")/.."
 VERSION="${APUS_VERSION:-0.1.0}"
-ARCH_FLAGS=""
-if [ "${1:-}" = "universal" ]; then ARCH_FLAGS="--arch arm64 --arch x86_64"; fi
-
 # -Osize: 速さはほぼ変わらず、バイナリが小さくなる。dead_strip で使わないコードを捨てる
-swift build -c release $ARCH_FLAGS -Xswiftc -Osize -Xlinker -dead_strip
-BIN="$(swift build -c release $ARCH_FLAGS --show-bin-path)/Apus"
+FLAGS="-c release -Xswiftc -Osize -Xlinker -dead_strip"
+if [ "${1:-}" = "universal" ]; then
+  # --arch を複数渡すと xcbuild（Xcode）が要る。Command Line Tools だけで済むよう、
+  # アーキテクチャごとにビルドして lipo で 1 つにまとめる
+  BINS=""
+  for ARCH in arm64 x86_64; do
+    swift build $FLAGS --triple "$ARCH-apple-macosx14.0"
+    BINS="$BINS $(swift build $FLAGS --triple "$ARCH-apple-macosx14.0" --show-bin-path)/Apus"
+  done
+  BIN=build/Apus-universal
+  mkdir -p build
+  lipo -create $BINS -output "$BIN"
+else
+  swift build $FLAGS
+  BIN="$(swift build $FLAGS --show-bin-path)/Apus"
+fi
 
 APP=build/Apus.app
 rm -rf "$APP"
@@ -56,5 +67,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$APP" >/dev/null
+IDENTITY="${APUS_SIGN_IDENTITY:--}"
+if [ "$IDENTITY" = "-" ]; then
+  codesign --force --sign - "$APP" >/dev/null
+else
+  # 公証には Hardened Runtime と安全なタイムスタンプが要る
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+fi
 echo "$APP  ($(du -sh "$APP" | cut -f1), binary $(du -h "$APP/Contents/MacOS/Apus" | cut -f1))"

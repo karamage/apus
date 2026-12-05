@@ -12,6 +12,7 @@ Apus is a native macOS IDE for Swift, written in Swift with AppKit. It needs no 
 swift build                    # debug build
 scripts/test.sh                # tests (works with Command Line Tools only)
 scripts/bundle.sh              # release build -> build/Apus.app (ad-hoc signed)
+scripts/dmg.sh                 # universal, Developer ID signed + notarized -> build/Apus-<version>.dmg (needs notarytool profile `apus-notary`)
 scripts/install.sh             # copy to /Applications and add the `apus` command
 swift scripts/make-icon.swift .  # regenerate Resources/AppIcon.icns from code
 scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette inline complete build git
