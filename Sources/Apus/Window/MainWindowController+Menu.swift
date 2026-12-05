@@ -88,6 +88,8 @@ extension MainWindowController {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(reviewChanges(_:)): return !(agent?.lastChanges.isEmpty ?? true)
+        case #selector(showSourceControl(_:)), #selector(gitPull(_:)), #selector(gitPush(_:)): return workspace?.repository != nil
+        case #selector(compareWithHead(_:)): return workspace?.repository != nil && editor.document != nil
         case #selector(saveDocument(_:)), #selector(toggleComment(_:)), #selector(goToDefinition(_:)), #selector(inlineAI(_:)),
             #selector(indentLines(_:)), #selector(outdentLines(_:)):
             return editor.document != nil
@@ -126,6 +128,10 @@ extension MainWindowController {
             PaletteCommand("Rewrite selection with Claude", "選択範囲を Claude で書き換え", key: "⌘K") { [weak self] in self?.editor.inlineAI() },
             PaletteCommand("New conversation with Claude", "Claude と新しい会話", key: "⇧⌘L") { [weak self] in self?.newConversation(nil) },
             PaletteCommand("Review changes by Claude", "Claude の変更をレビュー", key: "⇧⌘D") { [weak self] in self?.reviewChanges(nil) },
+            PaletteCommand("Show source control changes", "ソース管理の変更を表示", key: "⌃⇧G") { [weak self] in self?.showSourceControl(nil) },
+            PaletteCommand("Compare file with HEAD", "ファイルを HEAD と比較", key: "") { [weak self] in self?.compareWithHead(nil) },
+            PaletteCommand("Git pull", "Git pull", key: "") { [weak self] in self?.gitPull(nil) },
+            PaletteCommand("Git push", "Git push", key: "") { [weak self] in self?.gitPush(nil) },
             PaletteCommand("Go to definition", "定義へ移動", key: "⌘-click") { [weak self] in self?.editor.goToDefinition() },
             PaletteCommand("Toggle comment", "コメントの切り替え", key: "⌘/") { [weak self] in self?.editor.textView.toggleComment() },
             PaletteCommand("Show or hide files", "ファイルの表示/非表示", key: "⌘0") { [weak self] in self?.toggleSidebar(nil) },

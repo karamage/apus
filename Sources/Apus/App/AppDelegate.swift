@@ -200,6 +200,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             .separator(),
             item(L("Stop"), #selector(MainWindowController.stopAll(_:)), "."),
         ])
+        submenu(L("Source Control"), [
+            item(L("Show Changes"), #selector(MainWindowController.showSourceControl(_:)), "g", [.control, .shift]),
+            item(L("Compare with HEAD"), #selector(MainWindowController.compareWithHead(_:))),
+            .separator(),
+            item(L("Pull"), #selector(MainWindowController.gitPull(_:))),
+            item(L("Push"), #selector(MainWindowController.gitPush(_:))),
+        ])
         submenu("Claude", [
             item(L("Ask Claude"), #selector(MainWindowController.toggleAgent(_:)), "l"),
             item(L("New Conversation"), #selector(MainWindowController.newConversation(_:)), "l", [.command, .shift]),

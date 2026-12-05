@@ -12,9 +12,13 @@ final class StatusBar: NSView {
     /// Vim のモード（NORMAL など）と入力途中のキー。Vim を使っていなければ空
     var vim: (text: String, active: Bool) = ("", false) { didSet { needsDisplay = true } }
     var onProblemsClicked: (() -> Void)?
+    var onBranchClicked: (() -> Void)?
     private var memory: Double = 0
     private var timer: Timer?
     private var problemsRect = NSRect.zero
+    private var branchRect = NSRect.zero
+    /// ブランチ名の横に出す変更ファイルの数
+    var changeCount = 0 { didSet { if oldValue != changeCount { needsDisplay = true } } }
     override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
@@ -56,7 +60,10 @@ final class StatusBar: NSView {
             return NSRect(x: start - 4, y: 0, width: x - start - 8, height: bounds.height)
         }
 
-        if let branch { _ = item(branch, symbol: "arrow.triangle.branch") }
+        branchRect = .zero
+        if let branch {
+            branchRect = item(changeCount > 0 ? branch + "  ●\(changeCount)" : branch, symbol: "arrow.triangle.branch")
+        }
         let problemStart = x
         _ = item("\(problems.errors)", symbol: "xmark.octagon", color: problems.errors > 0 ? Theme.error : Theme.muted)
         x -= 10
@@ -92,6 +99,8 @@ final class StatusBar: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        if problemsRect.contains(convert(event.locationInWindow, from: nil)) { onProblemsClicked?() }
+        let point = convert(event.locationInWindow, from: nil)
+        if problemsRect.contains(point) { onProblemsClicked?() }
+        if branchRect.contains(point) { onBranchClicked?() }
     }
 }

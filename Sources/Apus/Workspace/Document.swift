@@ -15,6 +15,10 @@ final class Document {
     var diagnostics: [Diagnostic] = []
     /// ビルドの出力から拾った問題。LSP の診断と重ねて表示する
     var buildIssues: [BuildIssue] = []
+    /// HEAD にある内容。git の外のファイルや HEAD と比べられないときは nil
+    var gitBase: String?
+    /// HEAD と比べて変わった行（0 始まり）。ガターに印を出す
+    private(set) var lineMarks: [Int: GitInfo.LineMark] = [:]
     var selection = NSRange(location: 0, length: 0)
     var scrollOrigin: NSPoint = .zero
     private(set) var lineStarts: [Int] = [0]
@@ -35,6 +39,14 @@ final class Document {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.18
         return [.font: Theme.code, .foregroundColor: Theme.text, .paragraphStyle: paragraph, .ligature: 0]
+    }
+
+    func updateLineMarks() {
+        guard let gitBase else {
+            lineMarks = [:]
+            return
+        }
+        lineMarks = GitInfo.lineMarks(base: gitBase, current: storage.string)
     }
 
     func recomputeLines() {

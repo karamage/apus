@@ -1,12 +1,14 @@
 import Foundation
 
-public enum DiffLineKind: Sendable, Equatable { case same, added, removed }
+/// fold は畳んだ変更のない行のまとまり。hidden に畳んだ行数が入る
+public enum DiffLineKind: Sendable, Equatable { case same, added, removed, fold }
 
 public struct DiffLine: Sendable, Equatable {
     public var kind: DiffLineKind
     public var text: String
     public var oldNumber: Int?
     public var newNumber: Int?
+    public var hidden = 0
 }
 
 /// 行単位の Myers 差分。エージェントが書き換えたファイルの確認画面に使う
@@ -50,6 +52,33 @@ public enum LineDiff {
             lines.append(DiffLine(kind: .same, text: a[i], oldNumber: i + 1, newNumber: j + 1))
         }
         return lines
+    }
+
+    /// 変更の前後 context 行だけを残し、それより離れた変わらない行を fold 1 行に畳む
+    public static func folded(_ lines: [DiffLine], context: Int = 3) -> [DiffLine] {
+        var keep = [Bool](repeating: false, count: lines.count)
+        for (index, line) in lines.enumerated() where line.kind != .same {
+            for k in max(0, index - context)...min(lines.count - 1, index + context) { keep[k] = true }
+        }
+        var result: [DiffLine] = []
+        var index = 0
+        while index < lines.count {
+            if keep[index] {
+                result.append(lines[index])
+                index += 1
+                continue
+            }
+            var end = index
+            while end < lines.count, !keep[end] { end += 1 }
+            // 1 行だけ畳んでも短くならないので、そのまま見せる
+            if end - index == 1 {
+                result.append(lines[index])
+            } else {
+                result.append(DiffLine(kind: .fold, text: "", oldNumber: nil, newNumber: nil, hidden: end - index))
+            }
+            index = end
+        }
+        return result
     }
 
     public static func stats(_ lines: [DiffLine]) -> (added: Int, removed: Int) {

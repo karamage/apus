@@ -14,7 +14,7 @@ scripts/test.sh                # tests (works with Command Line Tools only)
 scripts/bundle.sh              # release build -> build/Apus.app (ad-hoc signed)
 scripts/install.sh             # copy to /Applications and add the `apus` command
 swift scripts/make-icon.swift .  # regenerate Resources/AppIcon.icns from code
-scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette inline complete build
+scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette inline complete build git
 ```
 
 `scripts/snapshot.sh` launches the app with `APUS_SNAPSHOT`, renders the window's layer tree to PNG and quits. Use it to check UI changes visually; it is how the screenshots in `docs/media` are made. `Apus --lsp-check <folder> <file>` starts only the language server and prints diagnostics and completions, for debugging toolchain problems.

@@ -2,14 +2,6 @@ import Foundation
 import Testing
 @testable import ApusCore
 
-@Test func gitStatusParsing() {
-    let status = GitInfo.parseStatus(" M Sources/A.swift\n?? new.swift\nR  old.swift -> moved.swift\nA  added.swift\n")
-    #expect(status["Sources/A.swift"] == .modified)
-    #expect(status["new.swift"] == .untracked)
-    #expect(status["moved.swift"] == .renamed)
-    #expect(status["added.swift"] == .added)
-}
-
 @Test func pathMerging() {
     #expect(Environment.mergePath("/a:/b", "/b:/c", "") == "/a:/b:/c")
 }

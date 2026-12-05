@@ -17,6 +17,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     var welcome: WelcomeView?
     var palette: CommandPalette?
     var review: ChangeReview?
+    var sourceControl: SourceControl?
     var inlinePrompt: InlinePrompt?
     var inlineRun: ClaudeRun?
 
@@ -126,6 +127,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         editor.onOpenLocation = { [weak self] url, position in self?.open(url, line: position.line, column: position.character) }
         console.onOpenIssue = { [weak self] issue in self?.open(URL(fileURLWithPath: issue.path), line: issue.line - 1, column: issue.column - 1) }
         statusBar.onProblemsClicked = { [weak self] in self?.showConsole(true) }
+        statusBar.onBranchClicked = { [weak self] in self?.showSourceControl(nil) }
         agentPanel.onBusy = { [weak self] busy in
             self?.agentBusy = busy
             self?.updateHorizon()

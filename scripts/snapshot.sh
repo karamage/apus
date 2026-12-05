@@ -1,7 +1,7 @@
 #!/bin/sh
 # 見た目のセルフチェック用。アプリを画面ごとに起動して PNG を書き出す。
 #   scripts/snapshot.sh <出力先ディレクトリ> <開くフォルダ> <ファイル> [シーン...]
-# シーン: welcome editor agent review palette commands inline build working
+# シーン: welcome editor agent review palette commands inline build working git
 set -eu
 OUT="$1"; FOLDER="$2"; FILE="$3"; shift 3
 BIN="${APUS_BIN:-.build/debug/Apus}"

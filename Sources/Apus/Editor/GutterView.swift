@@ -1,7 +1,7 @@
 import AppKit
 import ApusCore
 
-/// 行番号の帯。今いる行と、問題のある行を示す
+/// 行番号の帯。今いる行、問題のある行、HEAD から変わった行を示す
 final class GutterView: NSView {
     weak var textView: CodeTextView?
     weak var editor: EditorView?
@@ -41,6 +41,24 @@ final class GutterView: NSView {
             let size = number.size(withAttributes: attrs)
             let baseline = textView.baselineForLine(containing: document.lineStarts[line]) - visible.minY
             number.draw(at: NSPoint(x: bounds.width - size.width - 14, y: baseline - font.ascender), withAttributes: attrs)
+            // HEAD との差分。右端の細い帯で、追加は緑、変更は青、削除は行の上の三角
+            switch document.lineMarks[line] {
+            case .added?:
+                Theme.ok.withAlphaComponent(0.75).setFill()
+                NSRect(x: bounds.width - 4, y: y + 1, width: 2.5, height: rect.height - 2).fill()
+            case .modified?:
+                Theme.sky.withAlphaComponent(0.8).setFill()
+                NSRect(x: bounds.width - 4, y: y + 1, width: 2.5, height: rect.height - 2).fill()
+            case .deletedAbove?:
+                Theme.error.withAlphaComponent(0.8).setFill()
+                let path = NSBezierPath()
+                path.move(to: NSPoint(x: bounds.width - 6, y: y - 3.5))
+                path.line(to: NSPoint(x: bounds.width - 1, y: y))
+                path.line(to: NSPoint(x: bounds.width - 6, y: y + 3.5))
+                path.close()
+                path.fill()
+            case nil: break
+            }
             if let severity = severities[line] {
                 Theme.severityColor(severity).setFill()
                 NSBezierPath(roundedRect: NSRect(x: 4, y: y + 3, width: 2.5, height: rect.height - 6), xRadius: 1.25, yRadius: 1.25).fill()

@@ -40,6 +40,9 @@ extension MainWindowController {
                 self.agentPanel.prefill(env["APUS_PROMPT"] ?? "Explain this project in two sentences.", send: true)
             case "complete":
                 self.typeWhenLanguageServerReady(env, attempts: 40)
+            case "git":
+                // git の状態は裏で読むので、読み終わるのを少し待つ
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.presentSourceControl(selecting: nil) }
             case "working":
                 self.horizon.set(.working(Theme.dawn))
             case "vim":

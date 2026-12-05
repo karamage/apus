@@ -110,15 +110,7 @@ final class ChangeReview: OverlayView {
     private func showSelected() {
         guard changes.indices.contains(fileList.selected) else { return }
         let change = changes[fileList.selected]
-        diffView.lines = LineDiff.diff(old: change.before, new: change.after)
-        diffView.frame = NSRect(x: 0, y: 0, width: max(diffScroll.contentSize.width, diffView.contentWidth), height: max(diffScroll.contentSize.height, CGFloat(diffView.lines.count) * DiffTextView.rowHeight + 24))
-        diffView.needsDisplay = true
-        // 最初の変更行まで送る
-        if let first = diffView.lines.firstIndex(where: { $0.kind != .same }) {
-            let y = max(0, CGFloat(first) * DiffTextView.rowHeight - 80)
-            diffScroll.contentView.scroll(to: NSPoint(x: 0, y: y))
-            diffScroll.reflectScrolledClipView(diffScroll.contentView)
-        }
+        diffView.display(LineDiff.diff(old: change.before, new: change.after), in: diffScroll)
     }
 
     override func layout() {

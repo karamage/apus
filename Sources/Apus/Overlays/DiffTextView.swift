@@ -12,6 +12,18 @@ final class DiffTextView: NSView {
         return (longest as NSString).size(withAttributes: [.font: Theme.mono(12)]).width + 140
     }
 
+    /// 行を差し替え、スクロールの中で大きさを合わせて、最初の変更行まで送る
+    func display(_ lines: [DiffLine], in scroll: NSScrollView) {
+        self.lines = lines
+        frame = NSRect(
+            x: 0, y: 0, width: max(scroll.contentSize.width, contentWidth),
+            height: max(scroll.contentSize.height, CGFloat(lines.count) * Self.rowHeight + 24))
+        needsDisplay = true
+        let first = lines.firstIndex { $0.kind == .added || $0.kind == .removed } ?? 0
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, CGFloat(first) * Self.rowHeight - 80)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         Theme.ink.setFill()
         dirtyRect.fill()
@@ -35,6 +47,14 @@ final class DiffTextView: NSView {
                 row.fill()
                 Theme.error.withAlphaComponent(0.6).setFill()
                 NSRect(x: 0, y: y, width: 2, height: Self.rowHeight).fill()
+            case .fold:
+                // 畳んだ変わらない行。罫線の間に行数だけを出す
+                Theme.hover.setFill()
+                row.fill()
+                let label = L("{0} unchanged lines", line.hidden) as NSString
+                label.draw(at: NSPoint(x: 114, y: y + 3), withAttributes: [.font: Theme.ui(11), .foregroundColor: Theme.faint])
+                ("⋯" as NSString).draw(at: NSPoint(x: 62, y: y + 1), withAttributes: [.font: Theme.mono(12), .foregroundColor: Theme.faint])
+                continue
             case .same: break
             }
             let old = line.oldNumber.map(String.init) ?? ""

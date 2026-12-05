@@ -30,7 +30,12 @@ extension MainWindowController {
         workspace.onTreeChanged = { [weak self] in self?.sidebar.reload() }
         workspace.onGitChanged = { [weak self] in
             self?.statusBar.branch = workspace.branch
+            self?.statusBar.changeCount = workspace.git.files.count
             self?.sidebar.refreshStatus()
+            self?.sourceControl?.reload()
+        }
+        workspace.onLineMarksChanged = { [weak self] document in
+            if self?.editor.document === document { self?.editor.gutter.needsDisplay = true }
         }
         workspace.onLSPStateChanged = { [weak self] in self?.statusBar.lspState = workspace.lspState }
         workspace.onDiagnosticsChanged = { [weak self] document in

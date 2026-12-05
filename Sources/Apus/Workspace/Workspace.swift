@@ -10,12 +10,17 @@ final class Workspace {
     private(set) var documents: [Document] = []
     private(set) var files: [String] = []
     private(set) var gitStatus: [String: GitInfo.Change] = [:]
+    /// git status の全体（ステージ済みかどうか、上流との差も含む）
+    private(set) var git = GitStatus()
     private(set) var branch: String?
+    var repository: GitRepository? { branch == nil ? nil : GitRepository(root: root) }
     private(set) var lsp: LSPClient?
     private(set) var lspState: LSPState = .off
     private var watcher: FileWatcher?
     private var gitRefreshPending = false
+    private var gitRefreshAgain = false
     private var changeTimers: [URL: DispatchWorkItem] = [:]
+    private var markTimers: [URL: DispatchWorkItem] = [:]
 
     enum LSPState: Equatable { case off, starting, ready, unavailable }
 
@@ -24,6 +29,7 @@ final class Workspace {
     var onTreeChanged: (() -> Void)?
     var onGitChanged: (() -> Void)?
     var onLSPStateChanged: (() -> Void)?
+    var onLineMarksChanged: ((Document) -> Void)?
     var onExternalReload: ((Document) -> Void)?
 
     var name: String { root.lastPathComponent }
@@ -86,19 +92,51 @@ final class Workspace {
     }
 
     func refreshGit() {
-        guard branch != nil, !gitRefreshPending else { return }
+        guard branch != nil else { return }
+        // 走っている最中に頼まれたら、終わってからもう一度読む。操作直後の状態を取りこぼさない
+        guard !gitRefreshPending else {
+            gitRefreshAgain = true
+            return
+        }
         gitRefreshPending = true
         let root = root
         DispatchQueue.global(qos: .utility).async {
-            let output = Shell.runSync("git", ["status", "--porcelain", "-uall"], cwd: root.path, timeout: 5)?.stdout ?? ""
-            let status = GitInfo.parseStatus(output)
+            let status = GitRepository(root: root).status() ?? GitStatus()
             let branch = GitInfo.branch(at: root)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.gitRefreshPending = false
-                self.gitStatus = status
+                self.git = status
+                self.gitStatus = status.changes
                 self.branch = branch
+                self.refreshGitBases()
                 self.onGitChanged?()
+                if self.gitRefreshAgain {
+                    self.gitRefreshAgain = false
+                    self.refreshGit()
+                }
+            }
+        }
+    }
+
+    /// 開いているファイルの HEAD 版を読み直す。ガターの差分の印の基準になる
+    func refreshGitBases(_ only: [Document]? = nil) {
+        guard let repository else { return }
+        let targets = (only ?? documents).map { ($0, relativePath($0.url)) }
+        let changes = gitStatus
+        DispatchQueue.global(qos: .utility).async {
+            let bases = targets.map { _, path -> String? in
+                if let text = repository.headText(path) { return text }
+                // HEAD に無い新しいファイルは、全行を「追加」として見せる
+                return changes[path] == .untracked || changes[path] == .added ? "" : nil
+            }
+            DispatchQueue.main.async { [weak self] in
+                // 基準が同じでも、外で書き換えられたテキストに合わせて印を作り直す
+                for ((document, _), base) in zip(targets, bases) {
+                    document.gitBase = base
+                    document.updateLineMarks()
+                    self?.onLineMarksChanged?(document)
+                }
             }
         }
     }
@@ -136,6 +174,7 @@ final class Workspace {
         let document = Document(url: url, text: text)
         documents.append(document)
         if document.isSwift { lsp?.didOpen(url, text: text) }
+        refreshGitBases([document])
         onDocumentsChanged?()
         return document
     }
@@ -154,6 +193,7 @@ final class Workspace {
     /// 入力のたびに送ると sourcekit-lsp が追いつかないので、少し待ってまとめて送る
     func textDidChange(_ document: Document) {
         document.recomputeLines()
+        scheduleLineMarks(document)
         guard document.isSwift, let lsp else { return }
         changeTimers[document.url]?.cancel()
         let item = DispatchWorkItem { [weak document] in
@@ -162,6 +202,19 @@ final class Workspace {
         }
         changeTimers[document.url] = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: item)
+    }
+
+    /// 差分の印は打鍵ごとには計算しない。手が止まってから一度だけ
+    private func scheduleLineMarks(_ document: Document) {
+        guard document.gitBase != nil else { return }
+        markTimers[document.url]?.cancel()
+        let item = DispatchWorkItem { [weak self, weak document] in
+            guard let document else { return }
+            document.updateLineMarks()
+            self?.onLineMarksChanged?(document)
+        }
+        markTimers[document.url] = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: item)
     }
 
     func flushChanges(_ document: Document) {
