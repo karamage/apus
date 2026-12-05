@@ -24,6 +24,16 @@ final class DiffTextView: NSView {
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 
+    override func viewWillDraw() {
+        super.viewWillDraw()
+        if let scroll = enclosingScrollView {
+            let targetWidth = max(scroll.contentSize.width, contentWidth)
+            if abs(frame.width - targetWidth) > 0.5 {
+                frame.size.width = targetWidth
+            }
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         Theme.ink.setFill()
         dirtyRect.fill()

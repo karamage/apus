@@ -8,7 +8,13 @@ final class EmptyEditorView: NSView {
         Theme.ink.setFill()
         bounds.fill()
         let rows: [(String, String)] = [
-            (L("Open file"), "⌘P"), (L("Command palette"), "⇧⌘P"), (L("Ask Claude"), "⌘L"), (L("Build"), "⌘B"), (L("Run"), "⌘R"),
+            (L("Open file"), "⌘P"),
+            (L("Find in project"), "⇧⌘F"),
+            (L("Command palette"), "⇧⌘P"),
+            (L("New Swift File"), "⌘N"),
+            (L("Ask Claude"), "⌘L"),
+            (L("Build"), "⌘B"),
+            (L("Run"), "⌘R"),
         ]
         let totalHeight = CGFloat(rows.count) * 28
         var y = (bounds.height - totalHeight) / 2

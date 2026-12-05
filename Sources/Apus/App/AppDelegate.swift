@@ -140,10 +140,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item(L("Quit Apus"), #selector(NSApplication.terminate(_:)), "q"),
         ])
         submenu(L("File"), [
-            item(L("New Window"), #selector(newWindow(_:)), "n", [.command, .shift, .option]),
+            item(L("New Swift File…"), #selector(MainWindowController.newFile(_:)), "n"),
             item(L("New Swift Package…"), #selector(newPackage(_:)), "n", [.command, .shift]),
+            item(L("New Window"), #selector(newWindow(_:)), "n", [.command, .shift, .option]),
+            .separator(),
             item(L("Open Folder…"), #selector(openDocument(_:)), "o"),
             item(L("Go to File…"), #selector(MainWindowController.quickOpen(_:)), "p"),
+            item(L("Go to Symbol…"), #selector(MainWindowController.goToSymbol(_:)), "o", [.command, .shift]),
             .separator(),
             item(L("Save"), #selector(MainWindowController.saveDocument(_:)), "s"),
             item(L("Save All"), #selector(MainWindowController.saveAllDocuments(_:)), "s", [.command, .option]),
@@ -162,9 +165,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item(L("Copy"), #selector(NSText.copy(_:)), "c"),
             item(L("Paste"), #selector(NSText.paste(_:)), "v"),
             item(L("Select All"), #selector(NSText.selectAll(_:)), "a"),
+            item(L("Select Next Occurrence"), #selector(MainWindowController.selectNextOccurrence(_:)), "d"),
             .separator(),
             findItem(L("Find…"), .showFindInterface, "f", [.command]),
             findItem(L("Find and Replace…"), .showReplaceInterface, "f", [.command, .option]),
+            item(L("Find in Project…"), #selector(MainWindowController.findInProject(_:)), "f", [.command, .shift]),
             findItem(L("Find Next"), .nextMatch, "g", [.command]),
             findItem(L("Find Previous"), .previousMatch, "g", [.command, .shift]),
             findItem(L("Use Selection for Find"), .setSearchString, "e", [.command]),
@@ -172,6 +177,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item(L("Toggle Comment"), #selector(MainWindowController.toggleComment(_:)), "/"),
             item(L("Indent"), #selector(MainWindowController.indentLines(_:)), "]"),
             item(L("Outdent"), #selector(MainWindowController.outdentLines(_:)), "["),
+            item(L("Move Line Up"), #selector(MainWindowController.moveLinesUp(_:))),
+            item(L("Move Line Down"), #selector(MainWindowController.moveLinesDown(_:))),
+            item(L("Duplicate Line"), #selector(MainWindowController.duplicateLines(_:))),
+            item(L("Delete Line"), #selector(MainWindowController.deleteLines(_:))),
             .separator(),
             vimMenuItem(),
         ])
@@ -180,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             .separator(),
             item(L("Files"), #selector(MainWindowController.toggleSidebar(_:)), "0"),
             item(L("Output"), #selector(MainWindowController.toggleConsole(_:)), "j"),
+            item(L("Problems"), #selector(MainWindowController.showProblems(_:)), "m", [.command, .shift]),
             item("Claude", #selector(MainWindowController.toggleAgent(_:)), "l"),
             .separator(),
             item(L("Bigger Text"), #selector(MainWindowController.biggerFont(_:)), "+"),
@@ -190,6 +200,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ])
         submenu(L("Code"), [
             item(L("Go to Definition"), #selector(MainWindowController.goToDefinition(_:)), "d", [.command, .control]),
+            item(L("Find References"), #selector(MainWindowController.findReferences(_:)), "r", [.command, .control]),
+            item(L("Quick Help"), #selector(MainWindowController.quickHelp(_:)), "/", [.command, .control]),
+            item(L("Rename Symbol…"), #selector(MainWindowController.renameSymbol(_:)), "e", [.command, .control]),
+            .separator(),
+            item(L("Go Back"), #selector(MainWindowController.navigateBack(_:)), "-", [.control]),
+            item(L("Go Forward"), #selector(MainWindowController.navigateForward(_:)), "-", [.control, .shift]),
+            .separator(),
+            item(L("Next Problem"), #selector(MainWindowController.nextProblem(_:)), "e", [.command, .option]),
+            item(L("Previous Problem"), #selector(MainWindowController.previousProblem(_:)), "e", [.command, .option, .shift]),
+            .separator(),
             item(L("Rewrite with Claude…"), #selector(MainWindowController.inlineAI(_:)), "k"),
         ])
         submenu(L("Product"), [
@@ -216,6 +236,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let windowMenu = NSMenu(title: L("Window"))
         windowMenu.addItem(item(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"))
         windowMenu.addItem(item(L("Zoom"), #selector(NSWindow.performZoom(_:))))
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(item(L("Previous Tab"), #selector(MainWindowController.selectPreviousTab(_:)), "[", [.command, .shift]))
+        windowMenu.addItem(item(L("Next Tab"), #selector(MainWindowController.selectNextTab(_:)), "]", [.command, .shift]))
+        windowMenu.addItem(.separator())
+        for n in 1...9 {
+            let tabItem = item(L("Tab {0}", n), #selector(MainWindowController.selectTabByNumber(_:)), "\(n)", [.command])
+            tabItem.tag = n - 1
+            windowMenu.addItem(tabItem)
+        }
         let windowItem = NSMenuItem(title: L("Window"), action: nil, keyEquivalent: "")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)

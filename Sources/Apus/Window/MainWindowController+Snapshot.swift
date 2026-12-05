@@ -21,6 +21,26 @@ extension MainWindowController {
             switch scene {
             case "palette": self.presentPalette(.files)
             case "commands": self.presentPalette(.commands)
+            case "symbols": self.presentPalette(.symbols)
+            case "search": self.presentSearch(initialQuery: "Theme")
+            case "problems":
+                if let document = self.editor.document {
+                    document.diagnostics = [
+                        Diagnostic(
+                            range: LSPRange(start: LSPPosition(line: 10, character: 4), end: LSPPosition(line: 10, character: 18)),
+                            severity: .error,
+                            message: "Cannot find 'unknownValue' in scope",
+                            source: "sourcekit"),
+                        Diagnostic(
+                            range: LSPRange(start: LSPPosition(line: 22, character: 8), end: LSPPosition(line: 22, character: 20)),
+                            severity: .warning,
+                            message: "Variable 'result' was never mutated; consider changing to 'let' constant",
+                            source: "sourcekit"),
+                    ]
+                    self.editor.textView.needsDisplay = true
+                    self.editor.gutter.needsDisplay = true
+                }
+                self.showProblems(nil)
             case "agent": self.playAgentDemo()
             case "review": self.playAgentDemo(); self.reviewChanges(nil)
             case "inline":
@@ -28,6 +48,20 @@ extension MainWindowController {
                     let range = (document.storage.string as NSString).lineRange(for: NSRange(location: document.lineStarts[min(document.lineStarts.count - 1, 14)], length: 1))
                     self.showInlinePrompt(document, range)
                     self.inlinePrompt?.field.stringValue = "Make this async and throw instead of returning nil"
+                }
+            case "inline-diff":
+                if let document = self.editor.document {
+                    let startIdx = min(document.lineStarts.count - 1, 10)
+                    let endIdx = min(document.lineStarts.count - 1, 14)
+                    let start = document.lineStarts[startIdx]
+                    let end = document.lineStarts[endIdx]
+                    let range = NSRange(location: start, length: max(1, end - start))
+                    self.showInlinePrompt(document, range)
+                    self.inlinePrompt?.field.stringValue = "Add async throws and explicit logging"
+                    let original = (document.storage.string as NSString).substring(with: range)
+                    let proposed = "// Refactored for Swift concurrency\n" + original.replacingOccurrences(of: "func ", with: "func ") + "    debugLog(\"completed\")\n"
+                    self.pendingInlineReplacement = (document: document, range: range, original: original, code: proposed)
+                    self.inlinePrompt?.showPreview(old: original, new: proposed)
                 }
             case "build", "run", "test":
                 // Xcode プロジェクトはスキームが分かってから動かす

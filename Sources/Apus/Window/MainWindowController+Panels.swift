@@ -49,6 +49,12 @@ extension MainWindowController {
 
     @objc func toggleAgent(_ sender: Any?) {
         guard workspace != nil else { return }
+        // エディタでテキストを選択したまま ⌘L を押したら、Cursor のようにその選択範囲をコンテキスト添付する
+        let editorFocused = (window?.firstResponder as? NSView)?.isDescendant(of: editor) ?? false
+        if editorFocused, let document = editor.document, editor.textView.selectedRange().length > 0 {
+            askClaudeAboutSelection(document, editor.textView.selectedRange())
+            return
+        }
         let visible = !agentPanel.isHidden && agentPanel.frame.width > 10
         let focused = (window?.firstResponder as? NSView)?.isDescendant(of: agentPanel) ?? false
         if visible && !focused {

@@ -17,7 +17,11 @@ final class AgentPanel: NSView, NSTextViewDelegate {
 
     var session: AgentSession? { didSet { bindSession() } }
     var contextProvider: (() -> (String?, String))?
+    var filesProvider: (() -> [String])?
+    var attachmentContextProvider: (([ContextAttachment]) -> String?)?
+    var onBeforeSend: ((AgentMode) -> Void)?
     var onOpenFile: ((String, Int?) -> Void)?
+    var onInsertCode: ((String) -> Void)?
     var onReviewChanges: (() -> Void)?
     var onBusy: ((Bool) -> Void)?
     var onStatus: ((String) -> Void)?
@@ -26,6 +30,8 @@ final class AgentPanel: NSView, NSTextViewDelegate {
     private var streamText = ""
     private var renderScheduled = false
     private var toolMarks: [String: Int] = [:]
+    private var codeBlocks: [String] = []
+    private var streamCodeBlockBase = 0
     private var thinkingShown = false
     /// 直前に足したのが作業ログか。本文と作業ログの境目にだけ余白を入れる
     private var lastWasTool = false
@@ -100,6 +106,11 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         composer.translatesAutoresizingMaskIntoConstraints = false
         composer.onSubmit = { [weak self] text in self?.submit(text) }
         composer.onStop = { [weak self] in self?.session?.cancel() }
+        composer.onToggleMode = { [weak self] in
+            guard let self else { return }
+            self.modeControl.mode = self.modeControl.mode == .ask ? .edit : .ask
+        }
+        composer.filesProvider = { [weak self] in self?.filesProvider?() ?? [] }
         addSubview(composer)
 
         changesHeight = changesBar.heightAnchor.constraint(equalToConstant: 0)
@@ -137,10 +148,22 @@ final class AgentPanel: NSView, NSTextViewDelegate {
     }
 
     func focus() {
+        refreshActiveContextLabel()
         window?.makeFirstResponder(composer.textView)
     }
 
-    func prefill(_ text: String, send: Bool) {
+    func refreshActiveContextLabel() {
+        let (_, label) = contextProvider?() ?? (nil, "")
+        composer.activeFileLabel = label.isEmpty ? nil : (label as NSString).lastPathComponent
+    }
+
+    func attach(_ attachment: ContextAttachment) {
+        composer.addAttachment(attachment)
+        focus()
+    }
+
+    func prefill(_ text: String, send: Bool, mode: AgentMode? = nil) {
+        if let mode { modeControl.mode = mode }
         if send {
             submit(text)
         } else {
@@ -169,6 +192,8 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         transcript.textStorage?.setAttributedString(NSAttributedString())
         streamStart = nil
         toolMarks = [:]
+        codeBlocks = []
+        streamCodeBlockBase = 0
         sessionLabel.stringValue = L("New conversation")
         setChanges([])
         emptyState.isHidden = false
@@ -194,16 +219,32 @@ final class AgentPanel: NSView, NSTextViewDelegate {
             showFailure(L("The claude command was not found. Install Claude Code (https://claude.com/claude-code), then reopen Apus."))
             return
         }
+        let mode = modeControl.mode
+        // Edit モード実行前に未保存ファイルを保存し、ディスクとエディタを一致させる
+        onBeforeSend?(mode)
+
+        let attachments = composer.attachments
+        let includeActive = composer.includeActiveFile
+        var contextParts: [String] = []
+        if includeActive, !attachments.contains(where: { if case .selection = $0 { return true }; return false }) {
+            let (activeContext, _) = contextProvider?() ?? (nil, "")
+            if let activeContext { contextParts.append(activeContext) }
+        }
+        if !attachments.isEmpty, let extra = attachmentContextProvider?(attachments) {
+            contextParts.append(extra)
+        }
+        let combinedContext = contextParts.isEmpty ? nil : contextParts.joined(separator: "\n\n")
+
         emptyState.isHidden = true
+        let chipSummary = attachments.map(\.label)
         composer.clear()
+        refreshActiveContextLabel()
         setChanges([])
-        appendUser(text)
-        let (context, label) = contextProvider?() ?? (nil, "")
-        _ = label
+        appendUser(text, contextTags: chipSummary)
         streamStart = nil
         streamText = ""
         showThinking()
-        session.send(text, mode: modeControl.mode, model: model, context: context)
+        session.send(text, mode: mode, model: model, context: combinedContext)
     }
 
     // MARK: Transcript
@@ -216,14 +257,22 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         if atBottom { transcript.scrollToEndOfDocument(nil) }
     }
 
-    private func appendUser(_ text: String) {
+    private func appendUser(_ text: String, contextTags: [String] = []) {
         lastWasTool = false
         let style = NSMutableParagraphStyle()
         style.lineHeightMultiple = 1.25
         style.paragraphSpacingBefore = storage.length == 0 ? 0 : 22
-        style.paragraphSpacing = 10
+        style.paragraphSpacing = contextTags.isEmpty ? 10 : 4
         let rendered = NSMutableAttributedString(
             string: text + "\n", attributes: [.font: Theme.serif(15), .foregroundColor: Theme.text, .paragraphStyle: style])
+        if !contextTags.isEmpty {
+            let tagStyle = NSMutableParagraphStyle()
+            tagStyle.paragraphSpacing = 10
+            let joined = contextTags.map { "@\($0.hasPrefix("@") ? String($0.dropFirst()) : $0)" }.joined(separator: "  ")
+            rendered.append(NSAttributedString(
+                string: joined + "\n",
+                attributes: [.font: Theme.mono(10.5), .foregroundColor: Theme.dawn.withAlphaComponent(0.85), .paragraphStyle: tagStyle]))
+        }
         append(rendered)
     }
 
@@ -263,6 +312,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
             removeThinking()
             if streamStart == nil {
                 streamStart = storage.length
+                streamCodeBlockBase = codeBlocks.count
                 streamText = ""
             }
             streamText += text
@@ -272,6 +322,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
             removeThinking()
             if streamStart == nil {
                 streamStart = storage.length
+                streamCodeBlockBase = codeBlocks.count
             }
             streamText = text
             renderStream()
@@ -306,7 +357,19 @@ final class AgentPanel: NSView, NSTextViewDelegate {
 
     private func renderStream() {
         guard let start = streamStart, start <= storage.length else { return }
-        let rendered = NSMutableAttributedString(attributedString: Markdown.render(streamText))
+        if codeBlocks.count > streamCodeBlockBase {
+            codeBlocks.removeSubrange(streamCodeBlockBase..<codeBlocks.count)
+        }
+        let files = filesProvider?() ?? []
+        let rendered = NSMutableAttributedString(attributedString: Markdown.render(
+            streamText,
+            files: files,
+            registerCodeBlock: { [weak self] code in
+                guard let self else { return 0 }
+                let id = self.codeBlocks.count
+                self.codeBlocks.append(code)
+                return id
+            }))
         if lastWasTool, rendered.length > 0 {
             // 作業ログの直後の本文は、少し離して始める
             let first = (rendered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle ?? Markdown.bodyStyle()
@@ -389,8 +452,21 @@ final class AgentPanel: NSView, NSTextViewDelegate {
     func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
         guard let url = link as? URL else { return false }
         if url.scheme == "apus-open" {
-            let path = String(url.absoluteString.dropFirst("apus-open:".count)).removingPercentEncoding ?? ""
-            onOpenFile?(path, nil)
+            let raw = String(url.absoluteString.dropFirst("apus-open:".count))
+            let parts = raw.split(separator: "#", maxSplits: 1)
+            let path = String(parts[0]).removingPercentEncoding ?? ""
+            let line = parts.count > 1 ? Int(parts[1]) : nil
+            onOpenFile?(path, line)
+            return true
+        }
+        if url.scheme == "apus-copy", let id = Int(url.absoluteString.dropFirst("apus-copy:".count)), codeBlocks.indices.contains(id) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(codeBlocks[id], forType: .string)
+            onStatus?(L("Copied code block"))
+            return true
+        }
+        if url.scheme == "apus-insert", let id = Int(url.absoluteString.dropFirst("apus-insert:".count)), codeBlocks.indices.contains(id) {
+            onInsertCode?(codeBlocks[id])
             return true
         }
         NSWorkspace.shared.open(url)

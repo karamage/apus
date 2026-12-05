@@ -22,9 +22,26 @@ final class Document {
     var selection = NSRange(location: 0, length: 0)
     var scrollOrigin: NSPoint = .zero
     private(set) var lineStarts: [Int] = [0]
+    /// Swift ファイルの宣言シンボル一覧（パンくず・⇧⌘O で使う）
+    private var cachedSymbols: [SwiftSymbol]?
 
     var isSwift: Bool { url.pathExtension == "swift" }
     var name: String { url.lastPathComponent }
+
+    var symbols: [SwiftSymbol] {
+        guard isSwift else { return [] }
+        if let cachedSymbols { return cachedSymbols }
+        let parsed = SwiftSymbols.extract(from: storage.string)
+        cachedSymbols = parsed
+        return parsed
+    }
+
+    func enclosingSymbols(at location: Int) -> [SwiftSymbol] {
+        guard isSwift else { return [] }
+        return SwiftSymbols.enclosing(atLine: line(at: location), in: symbols)
+    }
+
+    func invalidateSymbols() { cachedSymbols = nil }
 
     init(url: URL, text: String) {
         self.url = url
@@ -50,6 +67,7 @@ final class Document {
     }
 
     func recomputeLines() {
+        cachedSymbols = nil
         let ns = storage.string as NSString
         var starts = [0]
         starts.reserveCapacity(ns.length / 30)

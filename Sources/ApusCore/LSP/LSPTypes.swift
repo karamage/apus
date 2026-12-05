@@ -62,6 +62,8 @@ public struct CompletionItem: Sendable, Equatable {
     public var insertText: String
     /// 挿入後のカーソル位置（insertText 内の UTF-16 オフセット）。最初のプレースホルダの位置
     public var cursorOffset: Int?
+    /// Tab で移動できるプレースホルダの範囲一覧（insertText 内の UTF-16 範囲）
+    public var placeholders: [Range<Int>]
     public var replaceRange: LSPRange?
     public var filterText: String
     public var sortText: String
@@ -70,6 +72,29 @@ public struct CompletionItem: Sendable, Equatable {
 public struct Location: Sendable, Equatable {
     public var uri: URL
     public var range: LSPRange
+
+    public init(uri: URL, range: LSPRange) {
+        self.uri = uri
+        self.range = range
+    }
+}
+
+public struct TextEdit: Sendable, Equatable {
+    public var range: LSPRange
+    public var newText: String
+
+    public init(range: LSPRange, newText: String) {
+        self.range = range
+        self.newText = newText
+    }
+}
+
+public struct WorkspaceEdit: Sendable, Equatable {
+    public var changes: [URL: [TextEdit]]
+
+    public init(changes: [URL: [TextEdit]]) {
+        self.changes = changes
+    }
 }
 
 extension CompletionItem {
@@ -83,10 +108,12 @@ extension CompletionItem {
         var text = json["textEdit"]?["newText"]?.string ?? json["insertText"]?.string ?? label
         replaceRange = LSPRange(json["textEdit"]?["range"]) ?? LSPRange(json["textEdit"]?["replace"])
         cursorOffset = nil
+        placeholders = []
         if json["insertTextFormat"]?.int == 2 {
-            let expanded = Snippet.expand(text)
+            let expanded = Snippet.expandDetailed(text)
             text = expanded.text
             cursorOffset = expanded.cursor
+            placeholders = expanded.placeholders
         }
         insertText = text
     }

@@ -18,8 +18,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
     var palette: CommandPalette?
     var review: ChangeReview?
     var sourceControl: SourceControl?
+    var searchOverlay: SearchOverlay?
     var inlinePrompt: InlinePrompt?
     var inlineRun: ClaudeRun?
+    var pendingInlineReplacement: (document: Document, range: NSRange, original: String, code: String)?
+    var navHistory = NavigationHistory()
+    var suppressingNavRecord = false
 
     var workspace: Workspace?
     var agent: AgentSession?
@@ -106,6 +110,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         buildButton.toolTip = L("Build (⌘B)")
         testButton = FlatButton("", symbol: "checkmark.diamond") { [weak self] in self?.runAction(.test) }
         testButton.toolTip = L("Test (⌘U)")
+        let searchButton = FlatButton("", symbol: "magnifyingglass") { [weak self] in self?.findInProject(nil) }
+        searchButton.toolTip = L("Find in Project (⇧⌘F)")
         let sidebarToggle = FlatButton("", symbol: "sidebar.left") { [weak self] in self?.toggleSidebar(nil) }
         sidebarToggle.toolTip = L("Files (⌘0)")
         let consoleToggle = FlatButton("", symbol: "rectangle.bottomthird.inset.filled") { [weak self] in self?.toggleConsole(nil) }
@@ -114,19 +120,29 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         agentToggle.toolTip = "Claude (⌘L)"
         let gap = NSView()
         gap.widthAnchor.constraint(equalToConstant: 14).isActive = true
-        for view in [buildButton!, testButton!, runButton!, gap, sidebarToggle, consoleToggle, agentToggle] as [NSView] {
+        for view in [buildButton!, testButton!, runButton!, gap, searchButton, sidebarToggle, consoleToggle, agentToggle] as [NSView] {
             titleStrip.stack.addArrangedSubview(view)
         }
 
         // 部品のつなぎ
         sidebar.onOpen = { [weak self] url in self?.open(url) }
+        sidebar.onAttachToClaude = { [weak self] url in self?.attachFileToClaude(url) }
+        sidebar.onStatusMessage = { [weak self] msg in self?.statusBar.activity = msg }
         editor.onActiveDocumentChanged = { [weak self] document in self?.activeDocumentChanged(document) }
         editor.onSelectionChanged = { [weak self] in self?.updatePosition() }
         editor.onVimStatusChanged = { [weak self] text, active in self?.statusBar.vim = (text, active) }
         editor.onInlineAI = { [weak self] document, range in self?.showInlinePrompt(document, range) }
+        editor.onAskAboutSelection = { [weak self] document, range in self?.askClaudeAboutSelection(document, range) }
+        editor.onFixDiagnostic = { [weak self] document, line, message in self?.fixSingleDiagnostic(document: document, line: line, message: message) }
         editor.onOpenLocation = { [weak self] url, position in self?.open(url, line: position.line, column: position.character) }
+        editor.onReferencesFound = { [weak self] symbol, locations in self?.showReferences(symbol: symbol, locations: locations) }
+        editor.onRenameApplied = { [weak self] _ in self?.workspace?.refreshGit() }
+        editor.onStatusMessage = { [weak self] msg in self?.statusBar.activity = msg }
+        editor.onAttachFileToClaude = { [weak self] url in self?.attachFileToClaude(url) }
         console.onOpenIssue = { [weak self] issue in self?.open(URL(fileURLWithPath: issue.path), line: issue.line - 1, column: issue.column - 1) }
-        statusBar.onProblemsClicked = { [weak self] in self?.showConsole(true) }
+        console.onOpenProblem = { [weak self] item in self?.open(URL(fileURLWithPath: item.path), line: item.line, column: item.column) }
+        console.onFixProblems = { [weak self] items in self?.fixProblemsWithClaude(items) }
+        statusBar.onProblemsClicked = { [weak self] in self?.showProblems(nil) }
         statusBar.onBranchClicked = { [weak self] in self?.showSourceControl(nil) }
         agentPanel.onBusy = { [weak self] busy in
             self?.agentBusy = busy
@@ -134,8 +150,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         }
         agentPanel.onStatus = { [weak self] status in self?.statusBar.activity = status }
         agentPanel.onOpenFile = { [weak self] path, line in self?.open(URL(fileURLWithPath: path), line: line) }
+        agentPanel.onInsertCode = { [weak self] code in self?.insertCodeFromAgent(code) }
+        agentPanel.onBeforeSend = { [weak self] mode in
+            guard let self, mode == .edit else { return }
+            self.workspace?.saveAll()
+            self.editor.refreshTabs()
+        }
         agentPanel.onReviewChanges = { [weak self] in self?.reviewChanges(nil) }
         agentPanel.contextProvider = { [weak self] in self?.agentContext() ?? (nil, "") }
+        agentPanel.filesProvider = { [weak self] in self?.workspace?.files ?? [] }
+        agentPanel.attachmentContextProvider = { [weak self] attachments in self?.buildAttachmentContext(attachments) }
     }
 
     func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposed: CGFloat, ofSubviewAt index: Int) -> CGFloat {

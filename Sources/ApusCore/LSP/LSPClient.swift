@@ -67,6 +67,8 @@ public final class LSPClient: @unchecked Sendable {
                 "hover": ["contentFormat": ["markdown", "plaintext"]],
                 "publishDiagnostics": ["relatedInformation": false],
                 "definition": ["linkSupport": false],
+                "references": [:],
+                "rename": ["prepareSupport": false],
                 "synchronization": ["didSave": true],
             ],
             "window": ["workDoneProgress": false],
@@ -161,9 +163,77 @@ public final class LSPClient: @unchecked Sendable {
         let result = await request(
             "textDocument/hover",
             ["textDocument": ["uri": .string(url.absoluteString)], "position": position.json], timeout: 6)
-        if let value = result?["contents"]?["value"]?.string { return value }
-        if let value = result?["contents"]?.string { return value }
+        guard let contents = result?["contents"] else { return nil }
+        if let value = contents["value"]?.string { return value }
+        if let value = contents.string { return value }
+        if let items = contents.array {
+            let parts = items.compactMap { item -> String? in
+                if let s = item.string { return s }
+                if let v = item["value"]?.string {
+                    if let lang = item["language"]?.string, !lang.isEmpty {
+                        return "```\(lang)\n\(v)\n```"
+                    }
+                    return v
+                }
+                return nil
+            }
+            return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
+        }
         return nil
+    }
+
+    public func references(_ url: URL, at position: LSPPosition, includeDeclaration: Bool = true) async -> [Location] {
+        let result = await request(
+            "textDocument/references",
+            [
+                "textDocument": ["uri": .string(url.absoluteString)],
+                "position": position.json,
+                "context": ["includeDeclaration": .bool(includeDeclaration)],
+            ], timeout: 10)
+        guard let items = result?.array else { return [] }
+        return items.compactMap { item in
+            guard let uriString = item["uri"]?.string,
+                let uri = URL(string: uriString),
+                let range = LSPRange(item["range"])
+            else { return nil }
+            return Location(uri: uri, range: range)
+        }
+    }
+
+    public func rename(_ url: URL, at position: LSPPosition, newName: String) async -> WorkspaceEdit? {
+        let result = await request(
+            "textDocument/rename",
+            [
+                "textDocument": ["uri": .string(url.absoluteString)],
+                "position": position.json,
+                "newName": .string(newName),
+            ], timeout: 10)
+        guard let result, case .object = result else { return nil }
+        var editsByURL: [URL: [TextEdit]] = [:]
+        if let changes = result["changes"]?.object {
+            for (uriString, value) in changes {
+                guard let uri = URL(string: uriString), let array = value.array else { continue }
+                let edits = array.compactMap { item -> TextEdit? in
+                    guard let range = LSPRange(item["range"]), let newText = item["newText"]?.string else { return nil }
+                    return TextEdit(range: range, newText: newText)
+                }
+                if !edits.isEmpty { editsByURL[uri] = edits }
+            }
+        }
+        if let docChanges = result["documentChanges"]?.array {
+            for entry in docChanges {
+                guard let uriString = entry["textDocument"]?["uri"]?.string,
+                    let uri = URL(string: uriString),
+                    let array = entry["edits"]?.array
+                else { continue }
+                let edits = array.compactMap { item -> TextEdit? in
+                    guard let range = LSPRange(item["range"]), let newText = item["newText"]?.string else { return nil }
+                    return TextEdit(range: range, newText: newText)
+                }
+                if !edits.isEmpty { editsByURL[uri, default: []].append(contentsOf: edits) }
+            }
+        }
+        return editsByURL.isEmpty ? nil : WorkspaceEdit(changes: editsByURL)
     }
 
     // MARK: Transport

@@ -76,6 +76,7 @@ extension MainWindowController {
         setRunning(false)
         console.finish(code: code, duration: Date().timeIntervalSince(buildStarted))
         workspace?.applyBuildIssues(console.issues)
+        refreshProblems()
         statusBar.activity = ""
         let errors = console.issues.filter { $0.severity == .error }
         var actions: [NSView] = []

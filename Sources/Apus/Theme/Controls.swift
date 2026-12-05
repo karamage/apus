@@ -108,9 +108,10 @@ final class FlatButton: NSControl {
             x += size.width
         }
         if let keyHint {
-            let attrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(11), .foregroundColor: Theme.faint]
+            let hintColor = isProminent ? Theme.dawn.withAlphaComponent(0.7) : Theme.faint
+            let attrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(10.5, .medium), .foregroundColor: hintColor]
             let size = (keyHint as NSString).size(withAttributes: attrs)
-            (keyHint as NSString).draw(at: NSPoint(x: x + 10, y: (bounds.height - size.height) / 2), withAttributes: attrs)
+            (keyHint as NSString).draw(at: NSPoint(x: x + 8, y: (bounds.height - size.height) / 2), withAttributes: attrs)
         }
     }
 }

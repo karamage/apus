@@ -9,6 +9,7 @@ final class EditorView: NSView, NSTextViewDelegate {
     let textView: CodeTextView
     let layoutManager = NSLayoutManager()
     let completion = CompletionPopup()
+    let hoverPopover = HoverPopover()
     let breadcrumb = label("", font: Theme.ui(11), color: Theme.faint)
     private let emptyState = EmptyEditorView()
     private(set) var document: Document?
@@ -18,15 +19,27 @@ final class EditorView: NSView, NSTextViewDelegate {
     var onActiveDocumentChanged: ((Document?) -> Void)?
     var onSelectionChanged: (() -> Void)?
     var onInlineAI: ((Document, NSRange) -> Void)?
+    var onAskAboutSelection: ((Document, NSRange) -> Void)?
+    var onFixDiagnostic: ((Document, Int, String) -> Void)?
     var onOpenLocation: ((URL, LSPPosition) -> Void)?
+    var onReferencesFound: ((String, [Location]) -> Void)?
+    var onRenameApplied: ((Int) -> Void)?
+    var onStatusMessage: ((String) -> Void)?
+    var onAttachFileToClaude: ((URL) -> Void)?
     var onVimStatusChanged: ((String, Bool) -> Void)?
     let vim = VimEngine()
     var vimEnabled = VimSetting.enabled
     var vimMessage: String?
     var knownPasteboardChange = -1
     private var completionTask: Task<Void, Never>?
+    private var hoverTask: Task<Void, Never>?
     private var gutterWidth: NSLayoutConstraint!
     private var markedRange: NSRange?
+    /// 補完スニペットのタブ移動用プレースホルダ一覧（残りの範囲）
+    private var placeholders: [NSRange] = []
+    private var activePlaceholderRange: NSRange?
+    private var lastTextLength = 0
+    var hasActivePlaceholders: Bool { !placeholders.isEmpty || activePlaceholderRange != nil }
     override var isFlipped: Bool { true }
 
     /// ⌘K の対象範囲に金色の下地を敷く。入力欄にフォーカスが移っても、どこが書き換わるかが見える
@@ -92,6 +105,34 @@ final class EditorView: NSView, NSTextViewDelegate {
             guard let self, self.tabs.indices.contains(index) else { return }
             self.close(self.tabs[index])
         }
+        tabBar.onCloseOthers = { [weak self] index in
+            guard let self, self.tabs.indices.contains(index) else { return }
+            let keep = self.tabs[index]
+            for tab in self.tabs where tab !== keep { self.close(tab) }
+        }
+        tabBar.onCloseAll = { [weak self] in
+            guard let self else { return }
+            for tab in self.tabs { self.close(tab) }
+        }
+        tabBar.onRevealInFinder = { [weak self] index in
+            guard let self, self.tabs.indices.contains(index) else { return }
+            NSWorkspace.shared.activateFileViewerSelecting([self.tabs[index].url])
+        }
+        tabBar.onCopyPath = { [weak self] index in
+            guard let self, self.tabs.indices.contains(index), let workspace = self.workspace else { return }
+            let relative = workspace.relativePath(self.tabs[index].url)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(relative, forType: .string)
+            self.onStatusMessage?(L("Copied {0}", relative))
+        }
+        tabBar.onAttachToClaude = { [weak self] index in
+            guard let self, self.tabs.indices.contains(index) else { return }
+            self.onAttachFileToClaude?(self.tabs[index].url)
+        }
+        hoverPopover.onFixDiagnostic = { [weak self] message, line in
+            guard let self, let doc = self.document else { return }
+            self.onFixDiagnostic?(doc, line, message)
+        }
         showEmpty(true)
         NotificationCenter.default.addObserver(self, selector: #selector(vimSettingChanged), name: VimSetting.changed, object: nil)
     }
@@ -142,6 +183,7 @@ final class EditorView: NSView, NSTextViewDelegate {
     @objc private func scrolled() {
         gutter.needsDisplay = true
         completion.hide()
+        hoverPopover.hide()
     }
 
     private func showEmpty(_ empty: Bool) {
@@ -160,7 +202,10 @@ final class EditorView: NSView, NSTextViewDelegate {
         if !tabs.contains(where: { $0 === document }) { tabs.append(document) }
         self.document = document
         completion.hide()
+        hoverPopover.hide()
+        clearPlaceholders()
         layoutManager.replaceTextStorage(document.storage)
+        lastTextLength = document.storage.length
         textView.typingAttributes = Document.baseAttributes
         updateGutterWidth()
         showEmpty(false)
@@ -277,6 +322,20 @@ final class EditorView: NSView, NSTextViewDelegate {
 
     func textDidChange(_ notification: Notification) {
         guard let document else { return }
+        let newLength = document.storage.length
+        let delta = newLength - lastTextLength
+        lastTextLength = newLength
+        if delta != 0, !placeholders.isEmpty {
+            let caret = textView.selectedRange().location
+            placeholders = placeholders.compactMap { range in
+                if range.location >= caret - max(0, delta) {
+                    let shifted = range.location + delta
+                    guard shifted >= 0, shifted + range.length <= newLength else { return nil }
+                    return NSRange(location: shifted, length: range.length)
+                }
+                return range
+            }
+        }
         let previousLines = document.lineStarts.count
         workspace?.textDidChange(document)
         if String(previousLines).count != String(document.lineStarts.count).count { updateGutterWidth() }
@@ -350,6 +409,7 @@ final class EditorView: NSView, NSTextViewDelegate {
 
     func insertCompletion(_ item: CompletionItem) {
         guard let document else { return }
+        clearPlaceholders()
         let prefix = currentPrefix() as NSString
         let caret = textView.selectedRange().location
         var range = NSRange(location: caret - prefix.length, length: prefix.length)
@@ -358,7 +418,19 @@ final class EditorView: NSView, NSTextViewDelegate {
             range = NSRange(location: lspRange.location, length: caret - lspRange.location)
         }
         textView.insertText(item.insertText, replacementRange: range)
-        if let offset = item.cursorOffset {
+        lastTextLength = document.storage.length
+        let absolutePlaceholders: [NSRange] = item.placeholders.compactMap { p in
+            let loc = range.location + p.lowerBound
+            let len = p.count
+            guard loc >= 0, loc + len <= document.storage.length else { return nil }
+            return NSRange(location: loc, length: len)
+        }
+        if !absolutePlaceholders.isEmpty {
+            let first = absolutePlaceholders[0]
+            activePlaceholderRange = first
+            placeholders = Array(absolutePlaceholders.dropFirst())
+            textView.setSelectedRange(first)
+        } else if let offset = item.cursorOffset {
             // 最初のプレースホルダを選んだ状態にして、すぐ上書きできるようにする
             let start = range.location + offset
             let rest = (item.insertText as NSString).substring(from: offset)
@@ -371,6 +443,85 @@ final class EditorView: NSView, NSTextViewDelegate {
         }
     }
 
+    func advancePlaceholder() -> Bool {
+        guard !placeholders.isEmpty, let document else {
+            activePlaceholderRange = nil
+            return false
+        }
+        let next = placeholders.removeFirst()
+        guard NSMaxRange(next) <= document.storage.length else {
+            clearPlaceholders()
+            return false
+        }
+        activePlaceholderRange = next
+        textView.setSelectedRange(next)
+        textView.scrollRangeToVisible(next)
+        return true
+    }
+
+    func clearPlaceholders() {
+        placeholders.removeAll()
+        activePlaceholderRange = nil
+    }
+
+    func selectTab(at index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        show(tabs[index])
+    }
+
+    func selectRelativeTab(_ delta: Int) {
+        guard tabs.count > 1, let document, let current = tabs.firstIndex(where: { $0 === document }) else { return }
+        let next = (current + delta + tabs.count) % tabs.count
+        show(tabs[next])
+    }
+
+    func diagnosticMessage(onLine line: Int) -> (DiagnosticSeverity, String)? {
+        guard let document else { return nil }
+        if let d = document.diagnostics.filter({ $0.range.start.line == line }).min(by: { $0.severity < $1.severity }) {
+            return (d.severity, d.message)
+        }
+        if let issue = document.buildIssues.filter({ $0.line - 1 == line }).min(by: { $0.severity < $1.severity }) {
+            return (issue.severity, issue.message)
+        }
+        return nil
+    }
+
+    func requestHover(at location: Int, explicit: Bool) {
+        guard let document, let window, location >= 0, location <= document.storage.length else { return }
+        let line = document.line(at: location)
+        let diag = diagnosticMessage(onLine: line).map { ($0.0, $0.1, line) }
+        let wordRange = textView.identifierRange(at: location)
+        guard wordRange.length > 0 || diag != nil else {
+            if !explicit { hoverPopover.hide() }
+            return
+        }
+        let anchor = wordRange.length > 0 ? wordRange : NSRange(location: location, length: 0)
+        let screenRect = textView.firstRect(forCharacterRange: anchor, actualRange: nil)
+
+        guard document.isSwift, let lsp = workspace?.lsp, workspace?.lspState == .ready else {
+            if let diag {
+                hoverPopover.show(markdown: "", diagnostic: diag, at: screenRect, in: window, range: anchor)
+            }
+            return
+        }
+        workspace?.flushChanges(document)
+        let position = document.position(at: wordRange.length > 0 ? wordRange.location : location)
+        hoverTask?.cancel()
+        hoverTask = Task { @MainActor [weak self] in
+            let markdown = await lsp.hover(document.url, at: position) ?? ""
+            guard !Task.isCancelled, let self, self.document === document, let window = self.window else { return }
+            if markdown.isEmpty && diag == nil {
+                if explicit { self.onStatusMessage?(L("No Quick Help available here")) }
+                return
+            }
+            self.hoverPopover.show(markdown: markdown, diagnostic: diag, at: screenRect, in: window, range: anchor)
+        }
+    }
+
+    func quickHelp() {
+        requestHover(at: textView.selectedRange().location, explicit: true)
+    }
+
     func goToDefinition() {
         guard let document, let lsp = workspace?.lsp else { return }
         workspace?.flushChanges(document)
@@ -378,10 +529,135 @@ final class EditorView: NSView, NSTextViewDelegate {
         Task { @MainActor [weak self] in
             guard let location = await lsp.definition(document.url, at: position) else {
                 NSSound.beep()
+                self?.onStatusMessage?(L("Definition not found"))
                 return
             }
             self?.onOpenLocation?(location.uri, location.range.start)
         }
+    }
+
+    func findReferences() {
+        guard let document, let lsp = workspace?.lsp else {
+            NSSound.beep()
+            return
+        }
+        workspace?.flushChanges(document)
+        let caret = textView.selectedRange().location
+        let wordRange = textView.identifierRange(at: caret)
+        let symbolName = wordRange.length > 0 ? (textView.string as NSString).substring(with: wordRange) : ""
+        let position = document.position(at: wordRange.length > 0 ? wordRange.location : caret)
+        onStatusMessage?(L("Finding references…"))
+        Task { @MainActor [weak self] in
+            let locations = await lsp.references(document.url, at: position)
+            guard let self else { return }
+            self.onStatusMessage?("")
+            guard !locations.isEmpty else {
+                NSSound.beep()
+                self.onStatusMessage?(L("No references found"))
+                return
+            }
+            self.onReferencesFound?(symbolName, locations)
+        }
+    }
+
+    func renameSymbol() {
+        guard let document, let lsp = workspace?.lsp, let window else {
+            NSSound.beep()
+            return
+        }
+        workspace?.flushChanges(document)
+        let caret = textView.selectedRange().location
+        let wordRange = textView.identifierRange(at: caret)
+        guard wordRange.length > 0 else {
+            NSSound.beep()
+            return
+        }
+        let currentName = (textView.string as NSString).substring(with: wordRange)
+        let position = document.position(at: wordRange.location)
+
+        let alert = NSAlert()
+        alert.messageText = L("Rename Symbol")
+        alert.informativeText = L("Rename “{0}” across the workspace:", currentName)
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = currentName
+        alert.accessoryView = field
+        alert.addButton(withTitle: L("Rename"))
+        alert.addButton(withTitle: L("Cancel"))
+        alert.window.initialFirstResponder = field
+        alert.beginSheetModal(for: window) { [weak self] response in
+            let newName = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard response == .alertFirstButtonReturn, !newName.isEmpty, newName != currentName else { return }
+            Task { @MainActor [weak self] in
+                guard let self, let workspace = self.workspace else { return }
+                self.onStatusMessage?(L("Renaming…"))
+                guard let edit = await lsp.rename(document.url, at: position, newName: newName) else {
+                    self.onStatusMessage?(L("Could not rename “{0}”", currentName))
+                    NSSound.beep()
+                    return
+                }
+                let fileCount = self.applyWorkspaceEdit(edit, in: workspace)
+                self.onStatusMessage?(fileCount == 1 ? L("Renamed in 1 file") : L("Renamed in {0} files", fileCount))
+                self.onRenameApplied?(fileCount)
+            }
+        }
+    }
+
+    private func applyWorkspaceEdit(_ edit: WorkspaceEdit, in workspace: Workspace) -> Int {
+        var count = 0
+        for (url, rawEdits) in edit.changes {
+            let sorted = rawEdits.sorted { lhs, rhs in
+                if lhs.range.start.line != rhs.range.start.line { return lhs.range.start.line > rhs.range.start.line }
+                return lhs.range.start.character > rhs.range.start.character
+            }
+            if let doc = workspace.document(for: url) {
+                if doc === self.document {
+                    for textEdit in sorted {
+                        let range = doc.range(of: textEdit.range)
+                        if textView.shouldChangeText(in: range, replacementString: textEdit.newText) {
+                            doc.storage.replaceCharacters(in: range, with: textEdit.newText)
+                            textView.didChangeText()
+                        }
+                    }
+                } else {
+                    doc.storage.beginEditing()
+                    for textEdit in sorted {
+                        let range = doc.range(of: textEdit.range)
+                        doc.storage.replaceCharacters(in: range, with: textEdit.newText)
+                    }
+                    doc.storage.endEditing()
+                    workspace.textDidChange(doc)
+                }
+                count += 1
+            } else if let text = try? String(contentsOf: url, encoding: .utf8) {
+                let temp = Document(url: url, text: text)
+                let mutable = NSMutableString(string: text)
+                for textEdit in sorted {
+                    let range = temp.range(of: textEdit.range)
+                    if NSMaxRange(range) <= mutable.length {
+                        mutable.replaceCharacters(in: range, with: textEdit.newText)
+                    }
+                }
+                if (try? (mutable as String).write(to: url, atomically: true, encoding: .utf8)) != nil {
+                    count += 1
+                }
+            }
+        }
+        refreshTabs()
+        return count
+    }
+
+    func askClaudeAboutSelection() {
+        guard let document else { return }
+        var range = textView.selectedRange()
+        if range.length == 0 {
+            range = (textView.string as NSString).lineRange(for: range)
+        }
+        onAskAboutSelection?(document, range)
+    }
+
+    func fixDiagnostic(onLine line: Int) {
+        guard let document, let (_, message) = diagnosticMessage(onLine: line) else { return }
+        onFixDiagnostic?(document, line, message)
     }
 
     func inlineAI() {

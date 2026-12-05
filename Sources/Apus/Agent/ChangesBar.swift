@@ -40,10 +40,14 @@ final class ChangesBar: NSView {
         x += plus.size(withAttributes: plusAttrs).width + 8
         let minus = "−\(removed)" as NSString
         minus.draw(at: NSPoint(x: x, y: y + 0.5), withAttributes: [.font: Theme.mono(11.5, .medium), .foregroundColor: Theme.error])
+        let hint = "⇧⌘D" as NSString
+        let hintAttrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(10.5), .foregroundColor: Theme.faint]
+        let hintSize = hint.size(withAttributes: hintAttrs)
+        hint.draw(at: NSPoint(x: bounds.width - hintSize.width - 18, y: y + 1), withAttributes: hintAttrs)
         let review = L("Review") as NSString
         let reviewAttrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(12, .semibold), .foregroundColor: Theme.dawn]
         let size = review.size(withAttributes: reviewAttrs)
-        review.draw(at: NSPoint(x: bounds.width - size.width - 18, y: y), withAttributes: reviewAttrs)
+        review.draw(at: NSPoint(x: bounds.width - hintSize.width - size.width - 26, y: y), withAttributes: reviewAttrs)
     }
 
     override func mouseDown(with event: NSEvent) { if !changes.isEmpty { onReview?() } }

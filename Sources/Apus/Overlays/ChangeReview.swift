@@ -8,6 +8,8 @@ final class ChangeReview: OverlayView {
     private let diffScroll = NSScrollView()
     private let title = label(L("Changes by Claude"), font: Theme.serif(18, .medium), color: Theme.text)
     private let subtitle = label("", font: Theme.ui(12), color: Theme.muted)
+    private let foldButton = FlatButton(L("Full file"), symbol: "arrow.up.and.down")
+    private var showFullFile = false
     private var changes: [ProjectSnapshot.Change] = []
     private let session: AgentSession
     var onOpen: ((String) -> Void)?
@@ -16,6 +18,13 @@ final class ChangeReview: OverlayView {
         self.session = session
         super.init(frame: .zero)
         changes = session.lastChanges
+        foldButton.toolTip = L("Show the whole file instead of only the changed parts")
+        foldButton.onClick = { [weak self] in
+            guard let self else { return }
+            self.showFullFile.toggle()
+            self.foldButton.title = self.showFullFile ? L("Changes only") : L("Full file")
+            self.showSelected()
+        }
         let revertFile = FlatButton(L("Revert file"), symbol: "arrow.uturn.backward")
         revertFile.onClick = { [weak self] in self?.revertSelected() }
         let revertAll = FlatButton(L("Revert all"))
@@ -29,8 +38,9 @@ final class ChangeReview: OverlayView {
         }
         let done = FlatButton(L("Keep all"), symbol: "checkmark")
         done.isProminent = true
+        done.keyHint = "⌘⏎"
         done.onClick = { [weak self] in self?.dismiss() }
-        let buttons = NSStackView(views: [revertAll, revertFile, open, done])
+        let buttons = NSStackView(views: [foldButton, revertAll, revertFile, open, done])
         buttons.spacing = 6
         buttons.translatesAutoresizingMaskIntoConstraints = false
 
@@ -110,7 +120,8 @@ final class ChangeReview: OverlayView {
     private func showSelected() {
         guard changes.indices.contains(fileList.selected) else { return }
         let change = changes[fileList.selected]
-        diffView.display(LineDiff.diff(old: change.before, new: change.after), in: diffScroll)
+        let lines = LineDiff.diff(old: change.before, new: change.after)
+        diffView.display(showFullFile ? lines : LineDiff.folded(lines), in: diffScroll)
     }
 
     override func layout() {
@@ -119,6 +130,7 @@ final class ChangeReview: OverlayView {
         let width = max(diffScroll.contentSize.width, diffView.contentWidth)
         if abs(diffView.frame.width - width) > 0.5 {
             diffView.frame.size.width = width
+            diffView.needsDisplay = true
         }
     }
 
@@ -134,7 +146,16 @@ final class ChangeReview: OverlayView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { dismiss() } else { super.keyDown(with: event) }
+        switch event.keyCode {
+        case 53: dismiss()
+        case 125:
+            if !changes.isEmpty { fileList.selected = min(changes.count - 1, fileList.selected + 1) }
+        case 126:
+            if !changes.isEmpty { fileList.selected = max(0, fileList.selected - 1) }
+        case 36 where event.modifierFlags.contains(.command), 76 where event.modifierFlags.contains(.command):
+            dismiss()
+        default: super.keyDown(with: event)
+        }
     }
     override var acceptsFirstResponder: Bool { true }
 }

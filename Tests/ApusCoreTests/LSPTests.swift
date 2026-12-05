@@ -32,4 +32,11 @@ import Testing
     #expect(expanded.cursor == 7)
     #expect(Snippet.expand("foo($0)").text == "foo()")
     #expect(Snippet.expand(#"price \$5"#).text == "price $5")
+
+    let multi = Snippet.expandDetailed("init(title: ${1:String}, due: ${2:Date?})$0")
+    #expect(multi.text == "init(title: String, due: Date?)")
+    #expect(multi.placeholders.count == 3)
+    #expect(multi.placeholders[0] == 12..<18)
+    #expect(multi.placeholders[1] == 25..<30)
+    #expect(multi.placeholders[2] == 31..<31)
 }

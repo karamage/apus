@@ -16,17 +16,20 @@ struct PaletteCommand {
     }
 }
 
-/// ⌘P でファイル、⇧⌘P（または > から打つ）でコマンド、: で行番号へ
+/// ⌘P でファイル、⇧⌘P（または >）でコマンド、⇧⌘O（または @）でシンボル、: で行番号へ
 final class CommandPalette: OverlayView, NSTextFieldDelegate {
-    enum Mode { case files, commands }
+    enum Mode { case files, commands, symbols }
 
     private let field = NSTextField()
+    private let contextLabel = label("", font: Theme.mono(11.5), color: Theme.faint)
     private let list = PaletteList()
     private let scroll = NSScrollView()
     private var listHeight: NSLayoutConstraint!
     var files: [String] = []
     var recent: [String] = []
     var commands: [PaletteCommand] = []
+    var symbols: [SwiftSymbol] = []
+    var activeFileName: String = ""
     var onOpenFile: ((String) -> Void)?
     var onGoToLine: ((Int) -> Void)?
 
@@ -39,11 +42,20 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
         field.textColor = Theme.text
         field.delegate = self
         field.translatesAutoresizingMaskIntoConstraints = false
+        let placeholder: String
+        switch mode {
+        case .files: placeholder = L("Go to file   ( > commands, @ symbols, : line )")
+        case .commands: placeholder = L("Run a command")
+        case .symbols: placeholder = L("Go to symbol in file")
+        }
         field.placeholderAttributedString = NSAttributedString(
-            string: mode == .files ? L("Go to file   ( > for commands, : for line )") : L("Run a command"),
+            string: placeholder,
             attributes: [.font: Theme.serifItalic(16), .foregroundColor: Theme.faint])
         if mode == .commands { field.stringValue = "> " }
+        if mode == .symbols { field.stringValue = "@ " }
         card.addSubview(field)
+        contextLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        card.addSubview(contextLabel)
         let rule = RuleView()
         card.addSubview(rule)
         scroll.documentView = list
@@ -60,7 +72,9 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
             card.widthAnchor.constraint(equalToConstant: 620),
             field.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
             field.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
-            field.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -18),
+            field.trailingAnchor.constraint(equalTo: contextLabel.leadingAnchor, constant: -10),
+            contextLabel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -18),
+            contextLabel.centerYAnchor.constraint(equalTo: field.centerYAnchor),
             rule.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 12),
             rule.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             rule.trailingAnchor.constraint(equalTo: card.trailingAnchor),
@@ -104,11 +118,36 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
 
     private func refresh() {
         let query = field.stringValue
+        contextLabel.stringValue = query.hasPrefix("@") ? activeFileName : ""
         if query.hasPrefix(">") {
             let q = query.dropFirst().trimmingCharacters(in: .whitespaces)
             let ranked = q.isEmpty ? commands.map { ($0, FuzzyMatch(score: 0, positions: [])) } : rankCommands(q)
             list.rows = ranked.map { PaletteList.Row(title: $0.0.title, detail: "", key: $0.0.key, positions: $0.1.positions, positionsInDetail: false) }
             list.payload = ranked.map { $0.0 }
+        } else if query.hasPrefix("@") {
+            let q = query.dropFirst().trimmingCharacters(in: .whitespaces)
+            let ranked: [(SwiftSymbol, FuzzyMatch)]
+            if q.isEmpty {
+                ranked = symbols.map { ($0, FuzzyMatch(score: 0, positions: [])) }
+            } else {
+                ranked = Fuzzy.rank(q, symbols, limit: 80) { $0.qualifiedName }.map { ($0.item, $0.match) }
+            }
+            list.rows = ranked.map { symbol, match in
+                let positions = q.isEmpty ? [] : (Fuzzy.match(q, in: symbol.name)?.positions ?? [])
+                return PaletteList.Row(
+                    title: symbol.name,
+                    detail: symbol.container ?? "",
+                    key: ":\(symbol.line + 1)",
+                    positions: positions,
+                    positionsInDetail: false,
+                    badge: (symbol.kind.badge, Self.badgeColor(for: symbol.kind))
+                )
+            }
+            list.payload = ranked.map { $0.0.line + 1 }
+            if list.rows.isEmpty {
+                list.rows = [PaletteList.Row(title: L("No symbols in current file"), detail: "", key: "", positions: [], positionsInDetail: false)]
+                list.payload = []
+            }
         } else if query.hasPrefix(":") {
             let number = Int(query.dropFirst().trimmingCharacters(in: .whitespaces))
             list.rows = [PaletteList.Row(title: number.map { L("Go to line {0}", $0) } ?? L("Type a line number"), detail: "", key: "⏎", positions: [], positionsInDetail: false)]
@@ -138,6 +177,16 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
         list.needsDisplay = true
     }
 
+    private static func badgeColor(for kind: SwiftSymbol.Kind) -> NSColor {
+        switch kind {
+        case .struct, .class, .actor, .enum, .protocol, .typealias: return Theme.color(for: .typeName)
+        case .extension: return Theme.dawn
+        case .function, .initializer: return Theme.color(for: .function)
+        case .property: return Theme.color(for: .property)
+        case .case: return Theme.color(for: .literal)
+        }
+    }
+
     private func pick(_ index: Int) {
         guard list.payload.indices.contains(index) else { return }
         let value = list.payload[index]
@@ -153,7 +202,14 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
 }
 
 final class PaletteList: NSView {
-    struct Row { var title: String; var detail: String; var key: String; var positions: [Int]; var positionsInDetail: Bool }
+    struct Row {
+        var title: String
+        var detail: String
+        var key: String
+        var positions: [Int]
+        var positionsInDetail: Bool
+        var badge: (String, NSColor)? = nil
+    }
     static let rowHeight: CGFloat = 32
     var rows: [Row] = []
     var payload: [Any] = []
@@ -178,21 +234,35 @@ final class PaletteList: NSView {
                 Theme.sky.withAlphaComponent(0.14).setFill()
                 NSBezierPath(roundedRect: rect, xRadius: 7, yRadius: 7).fill()
             }
+            var textX = rect.minX + 12
+            if let (glyph, color) = row.badge {
+                let badgeRect = NSRect(x: textX, y: rect.minY + (Self.rowHeight - 17) / 2, width: 17, height: 17)
+                color.withAlphaComponent(0.16).setFill()
+                NSBezierPath(roundedRect: badgeRect, xRadius: 4, yRadius: 4).fill()
+                let badgeAttrs: [NSAttributedString.Key: Any] = [.font: Theme.mono(9.5, .bold), .foregroundColor: color]
+                let glyphSize = (glyph as NSString).size(withAttributes: badgeAttrs)
+                (glyph as NSString).draw(at: NSPoint(x: badgeRect.midX - glyphSize.width / 2, y: badgeRect.midY - glyphSize.height / 2), withAttributes: badgeAttrs)
+                textX += 25
+            }
             let title = NSMutableAttributedString(string: row.title, attributes: [.font: Theme.ui(13.5), .foregroundColor: Theme.text])
             for p in row.positions where p < row.title.utf16.count {
                 title.addAttributes([.foregroundColor: Theme.dawn, .font: Theme.ui(13.5, .semibold)], range: NSRange(location: p, length: 1))
             }
             let y = rect.minY + (Self.rowHeight - 17) / 2
-            title.draw(at: NSPoint(x: rect.minX + 12, y: y))
+            title.draw(at: NSPoint(x: textX, y: y))
             let titleWidth = title.size().width
             if !row.detail.isEmpty {
                 let detailAttrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(12), .foregroundColor: Theme.faint]
-                (row.detail as NSString).draw(
-                    with: NSRect(x: rect.minX + 12 + titleWidth + 10, y: y + 1.5, width: rect.width - titleWidth - 140, height: 16),
-                    options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: detailAttrs)
+                let detailX = textX + titleWidth + 10
+                let available = rect.maxX - detailX - (row.key.isEmpty ? 16 : 64)
+                if available > 24 {
+                    (row.detail as NSString).draw(
+                        with: NSRect(x: detailX, y: y + 1.5, width: available, height: 16),
+                        options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: detailAttrs)
+                }
             }
             if !row.key.isEmpty {
-                let keyAttrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(12), .foregroundColor: Theme.muted]
+                let keyAttrs: [NSAttributedString.Key: Any] = [.font: Theme.mono(11.5), .foregroundColor: Theme.muted]
                 let size = (row.key as NSString).size(withAttributes: keyAttrs)
                 (row.key as NSString).draw(at: NSPoint(x: rect.maxX - size.width - 12, y: y + 1), withAttributes: keyAttrs)
             }

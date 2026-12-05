@@ -2,11 +2,15 @@ import AppKit
 import ApusCore
 
 /// Claude の返答を描く最小の Markdown。見出し、箇条書き、コードブロック、強調、インラインコードだけを扱う。
-/// コードブロックの Swift はエディタと同じ字句解析で色を付ける
+/// コードブロックの Swift はエディタと同じ字句解析で色を付け、ファイル参照はクリックで開ける
 enum Markdown {
     static let bodySize: CGFloat = 13
 
-    static func render(_ source: String) -> NSAttributedString {
+    static func render(
+        _ source: String,
+        files: [String] = [],
+        registerCodeBlock: ((String) -> Int)? = nil
+    ) -> NSAttributedString {
         let output = NSMutableAttributedString()
         var lines = source.components(separatedBy: "\n")[...]
         var paragraph: [String] = []
@@ -14,7 +18,7 @@ enum Markdown {
         func flushParagraph() {
             guard !paragraph.isEmpty else { return }
             let text = paragraph.joined(separator: " ")
-            output.append(inline(text, font: Theme.ui(bodySize), color: Theme.text, style: bodyStyle()))
+            output.append(inline(text, font: Theme.ui(bodySize), color: Theme.text, style: bodyStyle(), files: files))
             output.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: bodyStyle()]))
             paragraph = []
         }
@@ -31,7 +35,9 @@ enum Markdown {
                     if next.trimmingCharacters(in: .whitespaces).hasPrefix("```") { break }
                     code.append(next)
                 }
-                output.append(codeBlock(code.joined(separator: "\n"), language: language))
+                let joined = code.joined(separator: "\n")
+                let blockID = registerCodeBlock?(joined)
+                output.append(codeBlock(joined, language: language, blockID: blockID))
                 continue
             }
             if trimmed.isEmpty {
@@ -44,7 +50,7 @@ enum Markdown {
                 let style = bodyStyle()
                 style.paragraphSpacingBefore = 10
                 let size: CGFloat = heading <= 1 ? 17 : heading == 2 ? 15 : 13.5
-                output.append(inline(text, font: Theme.serif(size, .semibold), color: Theme.text, style: style))
+                output.append(inline(text, font: Theme.serif(size, .semibold), color: Theme.text, style: style, files: files))
                 output.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: style]))
                 continue
             }
@@ -58,7 +64,7 @@ enum Markdown {
                 style.paragraphSpacing = 3
                 let item = NSMutableAttributedString(
                     string: marker + "\t", attributes: [.font: Theme.ui(bodySize), .foregroundColor: Theme.faint, .paragraphStyle: style])
-                item.append(inline(rest, font: Theme.ui(bodySize), color: Theme.text, style: style))
+                item.append(inline(rest, font: Theme.ui(bodySize), color: Theme.text, style: style, files: files))
                 item.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: style]))
                 output.append(item)
                 continue
@@ -68,7 +74,7 @@ enum Markdown {
                 let style = bodyStyle()
                 style.headIndent = 14
                 style.firstLineHeadIndent = 14
-                output.append(inline(String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces), font: Theme.serifItalic(bodySize + 1), color: Theme.muted, style: style))
+                output.append(inline(String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces), font: Theme.serifItalic(bodySize + 1), color: Theme.muted, style: style, files: files))
                 output.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: style]))
                 continue
             }
@@ -106,7 +112,33 @@ enum Markdown {
         return nil
     }
 
-    static func codeBlock(_ code: String, language: String) -> NSAttributedString {
+    static func codeBlock(_ code: String, language: String, blockID: Int? = nil) -> NSAttributedString {
+        let output = NSMutableAttributedString()
+        if let blockID, !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let headerStyle = NSMutableParagraphStyle()
+            headerStyle.paragraphSpacingBefore = 2
+            headerStyle.paragraphSpacing = 2
+            let langLabel = language.isEmpty ? "swift" : language
+            output.append(NSAttributedString(
+                string: langLabel,
+                attributes: [.font: Theme.mono(10, .medium), .foregroundColor: Theme.faint, .paragraphStyle: headerStyle]))
+            output.append(NSAttributedString(string: "   ", attributes: [.font: Theme.ui(10), .paragraphStyle: headerStyle]))
+            output.append(NSAttributedString(
+                string: L("Copy"),
+                attributes: [
+                    .font: Theme.ui(10.5, .medium), .foregroundColor: Theme.muted,
+                    .link: URL(string: "apus-copy:\(blockID)")!, .paragraphStyle: headerStyle,
+                ]))
+            output.append(NSAttributedString(string: "  ·  ", attributes: [.font: Theme.ui(10), .foregroundColor: Theme.faint, .paragraphStyle: headerStyle]))
+            output.append(NSAttributedString(
+                string: L("Insert"),
+                attributes: [
+                    .font: Theme.ui(10.5, .medium), .foregroundColor: Theme.dawn,
+                    .link: URL(string: "apus-insert:\(blockID)")!, .paragraphStyle: headerStyle,
+                ]))
+            output.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: headerStyle]))
+        }
+
         let block = NSTextBlock()
         block.backgroundColor = Theme.hex(0x0B1220)
         block.setWidth(12, type: .absoluteValueType, for: .padding)
@@ -133,11 +165,12 @@ enum Markdown {
         text.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: style]))
         let after = NSAttributedString(string: "\n", attributes: [.font: Theme.ui(4), .paragraphStyle: trailing])
         text.append(after)
-        return text
+        output.append(text)
+        return output
     }
 
-    /// **太字**、*斜体*、`コード`、[文字](URL)
-    static func inline(_ text: String, font: NSFont, color: NSColor, style: NSParagraphStyle) -> NSAttributedString {
+    /// **太字**、*斜体*、`コード`（プロジェクト内ファイル参照はクリック可能）、[文字](URL)
+    static func inline(_ text: String, font: NSFont, color: NSColor, style: NSParagraphStyle, files: [String] = []) -> NSAttributedString {
         let result = NSMutableAttributedString()
         let base: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: style]
         var buffer = ""
@@ -155,13 +188,19 @@ enum Markdown {
             if rest.hasPrefix("`"), let close = rest.dropFirst().firstIndex(of: "`") {
                 flush()
                 let code = String(rest[rest.index(after: rest.startIndex)..<close])
-                result.append(
-                    NSAttributedString(
-                        string: code,
-                        attributes: [
-                            .font: Theme.mono(font.pointSize - 1.5, .medium), .foregroundColor: Theme.dawn,
-                            .backgroundColor: Theme.hex(0xFFFFFF, 0.05), .paragraphStyle: style,
-                        ]))
+                var attrs: [NSAttributedString.Key: Any] = [
+                    .font: Theme.mono(font.pointSize - 1.5, .medium), .foregroundColor: Theme.dawn,
+                    .backgroundColor: Theme.hex(0xFFFFFF, 0.05), .paragraphStyle: style,
+                ]
+                if !files.isEmpty, let ref = FileReferenceParser.resolve(code, files: files) {
+                    let encoded = ref.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ref.path
+                    let suffix = ref.line.map { "#\($0)" } ?? ""
+                    if let url = URL(string: "apus-open:" + encoded + suffix) {
+                        attrs[.link] = url
+                        attrs[.foregroundColor] = Theme.sky
+                    }
+                }
+                result.append(NSAttributedString(string: code, attributes: attrs))
                 index = text.index(after: close)
                 continue
             }
@@ -169,7 +208,7 @@ enum Markdown {
                 flush()
                 let inner = String(rest[rest.index(rest.startIndex, offsetBy: 2)..<close.lowerBound])
                 let bold = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
-                result.append(inline(inner, font: bold, color: color, style: style))
+                result.append(inline(inner, font: bold, color: color, style: style, files: files))
                 index = close.upperBound
                 continue
             }
@@ -177,7 +216,7 @@ enum Markdown {
                 flush()
                 let inner = String(rest[rest.index(after: rest.startIndex)..<close])
                 let italic = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
-                result.append(inline(inner, font: italic, color: color, style: style))
+                result.append(inline(inner, font: italic, color: color, style: style, files: files))
                 index = text.index(after: close)
                 continue
             }
