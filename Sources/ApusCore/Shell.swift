@@ -77,7 +77,8 @@ public struct ShellResult: Sendable {
 public enum Shell {
     /// 短いコマンドを同期で走らせる。git の情報取得や `--version` の確認に使う
     public static func runSync(
-        _ executable: String, _ arguments: [String], cwd: String? = nil, timeout: TimeInterval = 10
+        _ executable: String, _ arguments: [String], cwd: String? = nil, timeout: TimeInterval = 10,
+        environment: [String: String]? = nil
     ) -> ShellResult? {
         guard let path = Environment.which(executable) ?? (executable.hasPrefix("/") ? executable : nil) else {
             return nil
@@ -85,7 +86,7 @@ public enum Shell {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
-        process.environment = Environment.childEnvironment
+        process.environment = environment ?? Environment.childEnvironment
         if let cwd { process.currentDirectoryURL = URL(fileURLWithPath: cwd) }
         let out = Pipe()
         let err = Pipe()

@@ -222,8 +222,8 @@ final class Workspace {
         watcher = FileWatcher(path: root.path) { [weak self] paths in
             Task { @MainActor in self?.filesChanged(paths) }
         }
-        startLSP()
         loadXcodeInfo()
+        startLSP()
     }
 
     private func loadXcodeInfo() {
@@ -237,7 +237,7 @@ final class Workspace {
         let root = root
         DispatchQueue.global(qos: .utility).async {
             guard Toolchain.hasXcode(),
-                let output = Shell.runSync("/usr/bin/xcodebuild", ["-list", "-json", flag, container.lastPathComponent], cwd: root.path, timeout: 30)?.stdout
+                let output = Shell.runSync("/usr/bin/xcodebuild", ["-list", "-json", flag, container.lastPathComponent], cwd: root.path, timeout: 60, environment: Toolchain.xcodeEnvironment)?.stdout
             else { return }
             let scheme = XcodeProject.firstScheme(fromListJSON: output)
             DispatchQueue.main.async { [weak self] in self?.scheme = scheme }
@@ -379,9 +379,33 @@ final class Workspace {
     private func startLSP() {
         lspState = .starting
         let root = root
+        var container: URL?
+        switch kind {
+        case .xcodeProject(let url), .xcodeWorkspace(let url): container = url
+        default: container = nil
+        }
+        let ios = targetsIOS
         Task { @MainActor [weak self] in
             // sourcekit-lsp を探す処理はプロセスを起こすので、メインスレッドの外で
-            let client = await Task.detached { LSPClient(root: root) }.value
+            let client = await Task.detached { () -> LSPClient? in
+                guard let container, let developerDir = Toolchain.xcodeDeveloperDir else { return LSPClient(root: root) }
+                // ファイル一覧は裏で作っている最中なので、ここで集め直す
+                let swiftFiles = ProjectScanner.allFiles(in: root).filter { $0.hasSuffix(".swift") }
+                    .map { root.appendingPathComponent($0).path }
+                let env = Toolchain.xcodeEnvironment
+                let sdk = ios ? Shell.runSync("/usr/bin/xcrun", ["--sdk", "iphonesimulator", "--show-sdk-path"], timeout: 10, environment: env)?
+                    .stdout.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+                #if arch(arm64)
+                let arch = "arm64"
+                #else
+                let arch = "x86_64"
+                #endif
+                let flags = XcodeProject.fallbackSwiftFlags(
+                    sources: swiftFiles, iosSDK: sdk.flatMap { $0.isEmpty ? nil : $0 },
+                    deploymentTarget: XcodeProject.pbxprojText(container).flatMap(XcodeProject.iosDeploymentTarget), arch: arch)
+                debugLog("lsp fallback flags: \(flags.joined(separator: " "))")
+                return LSPClient(root: root, developerDir: developerDir, fallbackSwiftFlags: flags)
+            }.value
             guard let self else { return }
             guard let client else {
                 self.setLSPState(.unavailable)

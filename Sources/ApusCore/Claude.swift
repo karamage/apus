@@ -235,12 +235,12 @@ public final class ClaudeRun: @unchecked Sendable {
     public static var isAvailable: Bool { Environment.which("claude") != nil }
 
     public func start(
-        _ invocation: ClaudeInvocation, cwd: String,
+        _ invocation: ClaudeInvocation, cwd: String, environment: [String: String]? = nil,
         onEvent: @escaping @Sendable (ClaudeEvent) -> Void,
         onFailure: @escaping @Sendable (String) -> Void
     ) {
         let process = StreamingProcess(
-            executable: "claude", arguments: invocation.arguments, cwd: cwd,
+            executable: "claude", arguments: invocation.arguments, cwd: cwd, environment: environment,
             onLine: { [weak self] stream, line in
                 guard let self else { return }
                 if stream == .stderr {

@@ -97,6 +97,8 @@ Apple シリコン、macOS 26 でリリースビルドを測った値です。�
 
 iOS アプリのビルドには iOS SDK とシミュレータが要ります。Apple はこの 2 つを Xcode.app の中でしか配っていません。Apus は、Xcode が入っていればそれを裏で呼び出します。コードは Apus で書き、Xcode を開く必要はありません。
 
+`xcode-select` が Command Line Tools を指したままでも、Apus は `/Applications` にある Xcode を見つけます。Xcode が必要なコマンドにだけ `DEVELOPER_DIR` を渡すので、システムの設定は変わらず、Swift パッケージは引き続き Command Line Tools でビルドされます。Xcode プロジェクトでは、補完と診断に Xcode の sourcekit-lsp と iOS シミュレータの SDK を使うので、UIKit やアプリ内の別ファイルのコードも解決できます。
+
 ## インストール
 
 **必要なもの**

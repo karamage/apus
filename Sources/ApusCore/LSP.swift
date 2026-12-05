@@ -201,16 +201,23 @@ public final class LSPClient: @unchecked Sendable {
     private var pending: [Int: CheckedContinuation<JSON?, Never>] = [:]
     private var versions: [URL: Int] = [:]
     private let rootURL: URL
+    private let fallbackSwiftFlags: [String]
     public var onDiagnostics: DiagnosticsHandler?
     public var onExit: (@Sendable () -> Void)?
     public private(set) var isReady = false
 
-    public init?(root: URL) {
-        guard let executable = Environment.which("sourcekit-lsp") ?? Self.xcrunFind() else { return nil }
+    /// developerDir を渡すと、その Xcode に入っている sourcekit-lsp を使う（Xcode プロジェクトは Xcode の SDK と揃える）
+    public init?(root: URL, developerDir: String? = nil, fallbackSwiftFlags: [String] = []) {
+        let xcodeLSP = developerDir.map { "\($0)/Toolchains/XcodeDefault.xctoolchain/usr/bin/sourcekit-lsp" }
+            .flatMap { FileManager.default.isExecutableFile(atPath: $0) ? $0 : nil }
+        guard let executable = xcodeLSP ?? Environment.which("sourcekit-lsp") ?? Self.xcrunFind() else { return nil }
         rootURL = root
+        self.fallbackSwiftFlags = fallbackSwiftFlags
         process.executableURL = URL(fileURLWithPath: executable)
         process.currentDirectoryURL = root
-        process.environment = Environment.childEnvironment
+        var environment = Environment.childEnvironment
+        if xcodeLSP != nil, let developerDir { environment["DEVELOPER_DIR"] = developerDir }
+        process.environment = environment
         process.standardInput = input
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
@@ -260,13 +267,21 @@ public final class LSPClient: @unchecked Sendable {
                 "capabilities": capabilities,
                 // background indexing は既定で切る。CommandLineTools だけの環境では有効にすると
                 // 標準ライブラリの読み込みに失敗し、CPU とメモリも大きく使う。APUS_LSP_BGINDEX=1 で有効になる
-                "initializationOptions": ["backgroundIndexing": .bool(ProcessInfo.processInfo.environment["APUS_LSP_BGINDEX"] == "1")],
+                "initializationOptions": initializationOptions,
                 "workspaceFolders": [["uri": .string(rootURL.absoluteString), "name": .string(rootURL.lastPathComponent)]],
             ], timeout: 30)
         guard result != nil else { return false }
         notify("initialized", [:])
         isReady = true
         return true
+    }
+
+    private var initializationOptions: JSON {
+        var options: [String: JSON] = ["backgroundIndexing": .bool(ProcessInfo.processInfo.environment["APUS_LSP_BGINDEX"] == "1")]
+        if !fallbackSwiftFlags.isEmpty {
+            options["fallbackBuildSystem"] = .object(["swiftCompilerFlags": .array(fallbackSwiftFlags.map(JSON.string))])
+        }
+        return .object(options)
     }
 
     public func shutdown() {

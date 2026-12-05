@@ -380,11 +380,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         if action == .run, workspace.targetsIOS, let scheme = workspace.scheme {
             switch workspace.kind {
             case .xcodeProject(let url), .xcodeWorkspace(let url):
-                planned = BuildCommand(executable: "/bin/sh", arguments: ["-c", XcodeProject.simulatorRunScript(container: url, scheme: scheme)])
+                planned = BuildCommand(executable: "/bin/sh", arguments: ["-c", XcodeProject.simulatorRunScript(container: url, scheme: scheme)], usesXcode: true)
             default: break
             }
         } else if workspace.targetsIOS, action == .build || action == .test, var command = planned {
-            command.arguments.insert(contentsOf: ["-destination", "generic/platform=iOS Simulator"], at: max(0, command.arguments.count - 1))
+            // build は機種を問わない。test は実際に動かすので、具体的なシミュレータを選ぶ
+            var destination = "generic/platform=iOS Simulator"
+            if action == .test,
+                let list = Shell.runSync("/usr/bin/xcrun", ["simctl", "list", "devices", "available", "-j"], timeout: 15, environment: Toolchain.xcodeEnvironment)?.stdout,
+                let udid = XcodeProject.preferredSimulator(fromListJSON: list) {
+                destination = "id=\(udid)"
+            }
+            command.arguments.insert(contentsOf: ["-destination", destination], at: max(0, command.arguments.count - 1))
             planned = command
         }
         guard let command = planned else {
@@ -394,7 +401,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
             console.finish(code: 1, duration: 0)
             return
         }
-        if command.executable == "xcodebuild" || command.executable == "/bin/sh", !Toolchain.hasXcode() {
+        if command.usesXcode, !Toolchain.hasXcode() {
             showConsole(true)
             console.begin(command.display)
             console.append("This is an Xcode project. Building it needs Xcode.app installed (Apus never opens it).", stream: .stderr)
@@ -411,6 +418,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         setRunning(true)
         let process = StreamingProcess(
             executable: command.executable, arguments: command.arguments, cwd: workspace.root.path,
+            environment: command.usesXcode ? Toolchain.xcodeEnvironment : nil,
             onLine: { [weak self] stream, line in
                 DispatchQueue.main.async { self?.console.append(line, stream: stream) }
             },
@@ -866,8 +874,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
                     self.showInlinePrompt(document, range)
                     self.inlinePrompt?.field.stringValue = "Make this async and throw instead of returning nil"
                 }
-            case "build":
-                self.runAction(.build)
+            case "build", "run", "test":
+                // Xcode プロジェクトはスキームが分かってから動かす
+                let action = BuildAction(rawValue: scene) ?? .build
+                self.whenSchemeReady(attempts: 240) { self.runAction(action) }
             case "live":
                 // 本物の claude に頼む。端から端までの動作確認用
                 if let model = env["APUS_MODEL"] { UserDefaults.standard.set(model, forKey: "claudeModel") }
@@ -904,6 +914,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         for ch in (env["APUS_TYPE"] ?? "if done {") { tv.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0)) }
         if env["APUS_TYPE_NEWLINE"] == "1" { tv.insertNewline(nil) }
         for ch in (env["APUS_TYPE2"] ?? "") { tv.insertText(String(ch), replacementRange: NSRange(location: NSNotFound, length: 0)) }
+    }
+
+    private func whenSchemeReady(attempts: Int, _ body: @escaping () -> Void) {
+        guard let workspace else { return }
+        let isXcode: Bool
+        switch workspace.kind {
+        case .xcodeProject, .xcodeWorkspace: isXcode = true
+        default: isXcode = false
+        }
+        if isXcode, workspace.scheme == nil, attempts > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.whenSchemeReady(attempts: attempts - 1, body) }
+            return
+        }
+        body()
     }
 
     private func playAgentDemo() {

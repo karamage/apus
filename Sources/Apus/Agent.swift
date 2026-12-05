@@ -54,8 +54,15 @@ final class AgentSession {
                     prompt: prompt, mode: mode, model: model, resumeSessionID: resume, appendSystemPrompt: system)
                 let run = ClaudeRun()
                 self.run = run
+                // Xcode プロジェクトでは、Claude が走らせる xcodebuild にも Xcode の場所を教える。
+                // xcode-select が CommandLineTools を指したままでも動くように
+                let environment: [String: String]?
+                switch ProjectScanner.detectKind(root) {
+                case .xcodeProject, .xcodeWorkspace: environment = Toolchain.hasXcode() ? Toolchain.xcodeEnvironment : nil
+                default: environment = nil
+                }
                 run.start(
-                    invocation, cwd: root.path,
+                    invocation, cwd: root.path, environment: environment,
                     onEvent: { event in
                         DispatchQueue.main.async { [weak self] in self?.handle(event) }
                     },

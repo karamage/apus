@@ -97,6 +97,8 @@ Measured with the release build on Apple silicon, macOS 26. The CI fails if the 
 
 Building iOS apps needs the iOS SDK and the Simulator, and Apple ships those only inside Xcode.app. Apus calls them in the background when they are there; you write code in Apus and never open Xcode.
 
+Apus finds Xcode in `/Applications` even when `xcode-select` still points at the Command Line Tools, and passes `DEVELOPER_DIR` only to the commands that need Xcode. Your system setting is left alone, and Swift packages keep building with the Command Line Tools. In Xcode projects, completion and diagnostics use Xcode’s sourcekit-lsp with the iOS Simulator SDK, so UIKit and code in other files of the app resolve.
+
 ## Install
 
 **Requirements**
