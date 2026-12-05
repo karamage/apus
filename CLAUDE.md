@@ -30,6 +30,7 @@ scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette in
   - `Diff/` — Myers `LineDiff` and `ProjectSnapshot`
   - `Search/` — fuzzy matching
   - `Support/` — `JSON`, login-shell `Environment`, `Shell` and `StreamingProcess`
+  - `Localization/` — `L10n` (language choice, `L(...)`) and `Japanese.swift` (the translation table)
 - `Sources/Apus/` — the AppKit app. One folder per part of the window:
   - `App/` — `main.swift`, `AppDelegate` (menus), `LSPCheck`, `debugLog`
   - `Window/` — `MainWindowController` wires everything. Its stored state and layout live in `MainWindowController.swift`; behaviour is split into `MainWindowController+Welcome/Workspace/Build/Claude/Panels/Menu/Snapshot.swift`
@@ -49,4 +50,4 @@ scripts/snapshot.sh <out> <folder> <file> welcome editor agent review palette in
 - **Paths.** Compare file paths with `PathKey.of(...)`. macOS reports `/private/tmp/...` from FSEvents but `standardizedFileURL` gives `/tmp/...`.
 - **Weight.** Do not add package dependencies. Prefer layers (`CALayer`, `CAGradientLayer`) over `draw(_:)` for large surfaces; a full-window `draw(_:)` costs ~20 MB of backing store on Retina. Background indexing in sourcekit-lsp stays off by default (`APUS_LSP_BGINDEX=1` enables it).
 - **Design.** Colors and fonts come from `Theme`. One accent (dawn gold) marks declarations, focus and Claude's activity; the horizon line at the top of the window is the only place that moves on its own.
-- Code comments are written in Japanese; user-facing strings are English.
+- Code comments are written in Japanese. User-facing strings go through `L("English text")`; put values in as `L("Read {0}", name)`, never by interpolation. Add each new key with its translation to `ApusCore/Localization/Japanese.swift`; `LocalizationTests` fails on missing or unused keys. The language follows macOS (Apus menu › Language overrides it; `APUS_LANG=ja` forces it, e.g. for `scripts/snapshot.sh`). Prompts sent to Claude stay in English.

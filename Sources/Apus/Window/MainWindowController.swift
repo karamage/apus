@@ -99,16 +99,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSSplitV
         centerSplit.setHoldingPriority(.defaultLow + 10, forSubviewAt: 1)
 
         // タイトル行の操作
-        runButton = FlatButton("Run", symbol: "play.fill") { [weak self] in self?.runAction(.run) }
-        runButton.toolTip = "Run (⌘R)"
+        runButton = FlatButton(L("Run"), symbol: "play.fill") { [weak self] in self?.runAction(.run) }
+        runButton.toolTip = L("Run (⌘R)")
         buildButton = FlatButton("", symbol: "hammer") { [weak self] in self?.runAction(.build) }
-        buildButton.toolTip = "Build (⌘B)"
+        buildButton.toolTip = L("Build (⌘B)")
         testButton = FlatButton("", symbol: "checkmark.diamond") { [weak self] in self?.runAction(.test) }
-        testButton.toolTip = "Test (⌘U)"
+        testButton.toolTip = L("Test (⌘U)")
         let sidebarToggle = FlatButton("", symbol: "sidebar.left") { [weak self] in self?.toggleSidebar(nil) }
-        sidebarToggle.toolTip = "Files (⌘0)"
+        sidebarToggle.toolTip = L("Files (⌘0)")
         let consoleToggle = FlatButton("", symbol: "rectangle.bottomthird.inset.filled") { [weak self] in self?.toggleConsole(nil) }
-        consoleToggle.toolTip = "Output (⌘J)"
+        consoleToggle.toolTip = L("Output (⌘J)")
         let agentToggle = FlatButton("Claude", symbol: "sparkle") { [weak self] in self?.toggleAgent(nil) }
         agentToggle.toolTip = "Claude (⌘L)"
         let gap = NSView()

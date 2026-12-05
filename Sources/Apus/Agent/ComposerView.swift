@@ -11,7 +11,7 @@ final class ModeToggle: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         translatesAutoresizingMaskIntoConstraints = false
-        toolTip = "Ask: Claude only reads. Edit: Claude may change files in this project and run swift build/test."
+        toolTip = L("Ask: Claude only reads. Edit: Claude may change files in this project and run swift build/test.")
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -23,7 +23,7 @@ final class ModeToggle: NSView {
         let selected = NSRect(x: mode == .ask ? 2 : half, y: 2, width: half - 2, height: bounds.height - 4)
         (mode == .edit ? Theme.dawn.withAlphaComponent(0.16) : Theme.sky.withAlphaComponent(0.16)).setFill()
         NSBezierPath(roundedRect: selected, xRadius: 4.5, yRadius: 4.5).fill()
-        for (index, title) in ["Ask", "Edit"].enumerated() {
+        for (index, title) in [L("Ask"), L("Edit")].enumerated() {
             let active = (index == 0) == (mode == .ask)
             let color = active ? (mode == .edit ? Theme.dawn : Theme.sky) : Theme.muted
             let attrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(11, .medium), .foregroundColor: color]
@@ -44,7 +44,7 @@ final class ComposerView: NSView, NSTextViewDelegate {
     let textView = PlaceholderTextView()
     private let scroll = NSScrollView()
     private let sendButton = FlatButton("", symbol: "arrow.up")
-    private let hint = label("⏎ send   ⇧⏎ new line", font: Theme.ui(10.5), color: Theme.faint)
+    private let hint = label(L("⏎ send   ⇧⏎ new line"), font: Theme.ui(10.5), color: Theme.faint)
     private var heightConstraint: NSLayoutConstraint!
     var onSubmit: ((String) -> Void)?
     var onStop: (() -> Void)?
@@ -56,7 +56,7 @@ final class ComposerView: NSView, NSTextViewDelegate {
         didSet {
             sendButton.symbol = isRunning ? "stop.fill" : "arrow.up"
             sendButton.isProminent = isRunning
-            hint.stringValue = isRunning ? "⌘. stop" : "⏎ send   ⇧⏎ new line"
+            hint.stringValue = isRunning ? L("⌘. stop") : L("⏎ send   ⇧⏎ new line")
         }
     }
     override var isFlipped: Bool { true }
@@ -82,8 +82,8 @@ final class ComposerView: NSView, NSTextViewDelegate {
         textView.textContainer?.widthTracksTextView = true
         textView.allowsUndo = true
         textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.placeholder = "Describe a change…"
-        textView.setAccessibilityLabel("Message Claude")
+        textView.placeholder = L("Describe a change…")
+        textView.setAccessibilityLabel(L("Message Claude"))
         textView.typingAttributes = [.font: Theme.ui(13), .foregroundColor: Theme.text]
         scroll.documentView = textView
         scroll.drawsBackground = false
@@ -95,7 +95,7 @@ final class ComposerView: NSView, NSTextViewDelegate {
             guard let self else { return }
             if self.isRunning { self.onStop?() } else { self.onSubmit?(self.textView.string) }
         }
-        sendButton.toolTip = "Send (⏎)"
+        sendButton.toolTip = L("Send (⏎)")
         field.addSubview(sendButton)
         addSubview(hint)
 

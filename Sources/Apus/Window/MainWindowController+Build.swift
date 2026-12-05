@@ -33,24 +33,24 @@ extension MainWindowController {
         guard let command = planned else {
             showConsole(true)
             console.begin(action.title)
-            console.append("Nothing to \(action.title.lowercased()) here. Open a Swift package, or a .swift file to run it as a script.", stream: .stderr)
+            console.append(L("Nothing to {0} here. Open a Swift package, or a .swift file to run it as a script.", action.title.lowercased(), action.title), stream: .stderr)
             console.finish(code: 1, duration: 0)
             return
         }
         if command.usesXcode, !Toolchain.hasXcode() {
             showConsole(true)
             console.begin(command.display)
-            console.append("This is an Xcode project. Building it needs Xcode.app installed (Apus never opens it).", stream: .stderr)
-            console.append("Swift packages and scripts build with the Command Line Tools alone.", stream: .stderr)
+            console.append(L("This is an Xcode project. Building it needs Xcode.app installed (Apus never opens it)."), stream: .stderr)
+            console.append(L("Swift packages and scripts build with the Command Line Tools alone."), stream: .stderr)
             console.finish(code: 1, duration: 0)
             return
         }
         showConsole(true)
-        console.begin(command.executable == "/bin/sh" ? "Run on iOS Simulator (\(workspace.scheme ?? ""))" : command.display)
+        console.begin(command.executable == "/bin/sh" ? L("Run on iOS Simulator ({0})", workspace.scheme ?? "") : command.display)
         console.setActions([stopButton()])
         buildStarted = Date()
         workspace.applyBuildIssues([])
-        statusBar.activity = action == .run ? "Running…" : "\(action.title)ing…"
+        statusBar.activity = action.progressTitle
         setRunning(true)
         let process = StreamingProcess(
             executable: command.executable, arguments: command.arguments, cwd: workspace.root.path,
@@ -66,7 +66,7 @@ extension MainWindowController {
         do {
             try process.start()
         } catch {
-            console.append("Could not start \(command.executable): \(error.localizedDescription)", stream: .stderr)
+            console.append(L("Could not start {0}: {1}", command.executable, error.localizedDescription), stream: .stderr)
             buildFinished(code: 127)
         }
     }
@@ -80,22 +80,22 @@ extension MainWindowController {
         let errors = console.issues.filter { $0.severity == .error }
         var actions: [NSView] = []
         if !errors.isEmpty {
-            let fix = FlatButton("Fix with Claude", symbol: "sparkle") { [weak self] in self?.fixErrorsWithClaude() }
+            let fix = FlatButton(L("Fix with Claude"), symbol: "sparkle") { [weak self] in self?.fixErrorsWithClaude() }
             fix.isProminent = true
             actions.append(fix)
         }
         // フォルダを移したり複製したりすると、.build のモジュールキャッシュのパスがずれて必ず失敗する
         let output = console.textView.string
         if code != 0, output.contains("was compiled with module cache path") || output.contains("missing required module 'SwiftShims'") {
-            let clean = FlatButton("Clean and rebuild", symbol: "arrow.clockwise") { [weak self] in self?.cleanAndRebuild() }
+            let clean = FlatButton(L("Clean and rebuild"), symbol: "arrow.clockwise") { [weak self] in self?.cleanAndRebuild() }
             clean.isProminent = true
             actions.insert(clean, at: 0)
             console.textView.textStorage?.append(NSAttributedString(
-                string: "The build folder was made at a different path. Clean and rebuild fixes this.\n",
+                string: L("The build folder was made at a different path. Clean and rebuild fixes this.\n"),
                 attributes: [.font: Theme.ui(12), .foregroundColor: Theme.muted]))
         }
         let close = FlatButton("", symbol: "xmark") { [weak self] in self?.showConsole(false) }
-        close.toolTip = "Hide output (⌘J)"
+        close.toolTip = L("Hide output (⌘J)")
         actions.append(close)
         console.setActions(actions)
         horizon.set(code == 0 ? .success : (code == 15 || code == -15 ? .idle : .failure))
@@ -110,14 +110,14 @@ extension MainWindowController {
     }
 
     func stopButton() -> FlatButton {
-        let stop = FlatButton("Stop", symbol: "stop.fill") { [weak self] in self?.build?.terminate() }
+        let stop = FlatButton(L("Stop"), symbol: "stop.fill") { [weak self] in self?.build?.terminate() }
         stop.keyHint = "⌘."
         return stop
     }
 
     func setRunning(_ running: Bool) {
         runButton.symbol = running ? "stop.fill" : "play.fill"
-        runButton.title = running ? "Stop" : "Run"
+        runButton.title = running ? L("Stop") : L("Run")
         runButton.isProminent = running
     }
 
@@ -136,6 +136,18 @@ extension MainWindowController {
         guard let workspace, !errors.isEmpty else { return }
         let list = errors.map { "- \(workspace.relativePath(URL(fileURLWithPath: $0.path))):\($0.line):\($0.column): \($0.message)" }.joined(separator: "\n")
         showAgent(true)
-        agentPanel.prefill("The build failed with these errors. Fix them, then run the build again to confirm.\n\n\(list)", send: true)
+        agentPanel.prefill(L("The build failed with these errors. Fix them, then run the build again to confirm.\n\n{0}", list), send: true)
+    }
+}
+
+extension BuildAction {
+    /// ステータスバーに出す進行中の表示
+    var progressTitle: String {
+        switch self {
+        case .build: return L("Building…")
+        case .run: return L("Running…")
+        case .test: return L("Testing…")
+        case .clean: return L("Cleaning…")
+        }
     }
 }

@@ -7,10 +7,10 @@ final class AgentEmptyState: NSView {
     private var rows: [(String, NSRect)] = []
     private var hover: Int? { didSet { if hover != oldValue { needsDisplay = true } } }
     private let suggestions = [
-        "Explain how this project is structured",
-        "Find and fix the build errors",
-        "Write tests for the open file",
-        "Refactor the selection to use async/await",
+        L("Explain how this project is structured"),
+        L("Find and fix the build errors"),
+        L("Write tests for the open file"),
+        L("Refactor the selection to use async/await"),
     ]
     override var isFlipped: Bool { true }
 
@@ -22,7 +22,7 @@ final class AgentEmptyState: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let width = bounds.width - 40
-        let intro = "Claude reads your project, edits files, and runs swift build. Every change lands here as a diff you can keep or revert." as NSString
+        let intro = L("Claude reads your project, edits files, and runs swift build. Every change lands here as a diff you can keep or revert.") as NSString
         let introStyle = NSMutableParagraphStyle()
         introStyle.lineHeightMultiple = 1.3
         let introAttrs: [NSAttributedString.Key: Any] = [.font: Theme.serif(14), .foregroundColor: Theme.muted, .paragraphStyle: introStyle]

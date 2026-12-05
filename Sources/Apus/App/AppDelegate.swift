@@ -129,87 +129,146 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         submenu("Apus", [
-            item("About Apus", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+            item(L("About Apus"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
             .separator(),
-            item("Hide Apus", #selector(NSApplication.hide(_:)), "h"),
-            item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
-            item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
+            languageMenuItem(),
             .separator(),
-            item("Quit Apus", #selector(NSApplication.terminate(_:)), "q"),
+            item(L("Hide Apus"), #selector(NSApplication.hide(_:)), "h"),
+            item(L("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            item(L("Show All"), #selector(NSApplication.unhideAllApplications(_:))),
+            .separator(),
+            item(L("Quit Apus"), #selector(NSApplication.terminate(_:)), "q"),
         ])
-        submenu("File", [
-            item("New Window", #selector(newWindow(_:)), "n", [.command, .shift, .option]),
-            item("New Swift Package…", #selector(newPackage(_:)), "n", [.command, .shift]),
-            item("Open Folder…", #selector(openDocument(_:)), "o"),
-            item("Go to File…", #selector(MainWindowController.quickOpen(_:)), "p"),
+        submenu(L("File"), [
+            item(L("New Window"), #selector(newWindow(_:)), "n", [.command, .shift, .option]),
+            item(L("New Swift Package…"), #selector(newPackage(_:)), "n", [.command, .shift]),
+            item(L("Open Folder…"), #selector(openDocument(_:)), "o"),
+            item(L("Go to File…"), #selector(MainWindowController.quickOpen(_:)), "p"),
             .separator(),
-            item("Save", #selector(MainWindowController.saveDocument(_:)), "s"),
-            item("Save All", #selector(MainWindowController.saveAllDocuments(_:)), "s", [.command, .option]),
+            item(L("Save"), #selector(MainWindowController.saveDocument(_:)), "s"),
+            item(L("Save All"), #selector(MainWindowController.saveAllDocuments(_:)), "s", [.command, .option]),
             .separator(),
-            item("Close Tab", #selector(MainWindowController.performClose(_:)), "w"),
-            item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
+            item(L("Close Tab"), #selector(MainWindowController.performClose(_:)), "w"),
+            item(L("Close Window"), #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
             .separator(),
-            item("Reveal in Finder", #selector(MainWindowController.revealInFinder(_:)), "r", [.command, .shift, .option]),
-            item("Open in Terminal", #selector(MainWindowController.openInTerminal(_:))),
+            item(L("Reveal in Finder"), #selector(MainWindowController.revealInFinder(_:)), "r", [.command, .shift, .option]),
+            item(L("Open in Terminal"), #selector(MainWindowController.openInTerminal(_:))),
         ])
-        submenu("Edit", [
-            item("Undo", Selector(("undo:")), "z"),
-            item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+        submenu(L("Edit"), [
+            item(L("Undo"), Selector(("undo:")), "z"),
+            item(L("Redo"), Selector(("redo:")), "z", [.command, .shift]),
             .separator(),
-            item("Cut", #selector(NSText.cut(_:)), "x"),
-            item("Copy", #selector(NSText.copy(_:)), "c"),
-            item("Paste", #selector(NSText.paste(_:)), "v"),
-            item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            item(L("Cut"), #selector(NSText.cut(_:)), "x"),
+            item(L("Copy"), #selector(NSText.copy(_:)), "c"),
+            item(L("Paste"), #selector(NSText.paste(_:)), "v"),
+            item(L("Select All"), #selector(NSText.selectAll(_:)), "a"),
             .separator(),
-            findItem("Find…", .showFindInterface, "f", [.command]),
-            findItem("Find and Replace…", .showReplaceInterface, "f", [.command, .option]),
-            findItem("Find Next", .nextMatch, "g", [.command]),
-            findItem("Find Previous", .previousMatch, "g", [.command, .shift]),
-            findItem("Use Selection for Find", .setSearchString, "e", [.command]),
+            findItem(L("Find…"), .showFindInterface, "f", [.command]),
+            findItem(L("Find and Replace…"), .showReplaceInterface, "f", [.command, .option]),
+            findItem(L("Find Next"), .nextMatch, "g", [.command]),
+            findItem(L("Find Previous"), .previousMatch, "g", [.command, .shift]),
+            findItem(L("Use Selection for Find"), .setSearchString, "e", [.command]),
             .separator(),
-            item("Toggle Comment", #selector(MainWindowController.toggleComment(_:)), "/"),
-            item("Indent", #selector(MainWindowController.indentLines(_:)), "]"),
-            item("Outdent", #selector(MainWindowController.outdentLines(_:)), "["),
+            item(L("Toggle Comment"), #selector(MainWindowController.toggleComment(_:)), "/"),
+            item(L("Indent"), #selector(MainWindowController.indentLines(_:)), "]"),
+            item(L("Outdent"), #selector(MainWindowController.outdentLines(_:)), "["),
         ])
-        submenu("View", [
-            item("Command Palette…", #selector(MainWindowController.commandPalette(_:)), "p", [.command, .shift]),
+        submenu(L("View"), [
+            item(L("Command Palette…"), #selector(MainWindowController.commandPalette(_:)), "p", [.command, .shift]),
             .separator(),
-            item("Files", #selector(MainWindowController.toggleSidebar(_:)), "0"),
-            item("Output", #selector(MainWindowController.toggleConsole(_:)), "j"),
+            item(L("Files"), #selector(MainWindowController.toggleSidebar(_:)), "0"),
+            item(L("Output"), #selector(MainWindowController.toggleConsole(_:)), "j"),
             item("Claude", #selector(MainWindowController.toggleAgent(_:)), "l"),
             .separator(),
-            item("Bigger Text", #selector(MainWindowController.biggerFont(_:)), "+"),
-            item("Smaller Text", #selector(MainWindowController.smallerFont(_:)), "-"),
-            item("Actual Size", #selector(MainWindowController.resetFont(_:)), "0", [.command, .option]),
+            item(L("Bigger Text"), #selector(MainWindowController.biggerFont(_:)), "+"),
+            item(L("Smaller Text"), #selector(MainWindowController.smallerFont(_:)), "-"),
+            item(L("Actual Size"), #selector(MainWindowController.resetFont(_:)), "0", [.command, .option]),
             .separator(),
-            item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+            item(L("Enter Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ])
-        submenu("Code", [
-            item("Go to Definition", #selector(MainWindowController.goToDefinition(_:)), "d", [.command, .control]),
-            item("Rewrite with Claude…", #selector(MainWindowController.inlineAI(_:)), "k"),
+        submenu(L("Code"), [
+            item(L("Go to Definition"), #selector(MainWindowController.goToDefinition(_:)), "d", [.command, .control]),
+            item(L("Rewrite with Claude…"), #selector(MainWindowController.inlineAI(_:)), "k"),
         ])
-        submenu("Product", [
-            item("Build", #selector(MainWindowController.buildProject(_:)), "b"),
-            item("Run", #selector(MainWindowController.runProject(_:)), "r"),
-            item("Test", #selector(MainWindowController.testProject(_:)), "u"),
-            item("Clean", #selector(MainWindowController.cleanProject(_:)), "k", [.command, .shift]),
+        submenu(L("Product"), [
+            item(L("Build"), #selector(MainWindowController.buildProject(_:)), "b"),
+            item(L("Run"), #selector(MainWindowController.runProject(_:)), "r"),
+            item(L("Test"), #selector(MainWindowController.testProject(_:)), "u"),
+            item(L("Clean"), #selector(MainWindowController.cleanProject(_:)), "k", [.command, .shift]),
             .separator(),
-            item("Stop", #selector(MainWindowController.stopAll(_:)), "."),
+            item(L("Stop"), #selector(MainWindowController.stopAll(_:)), "."),
         ])
         submenu("Claude", [
-            item("Ask Claude", #selector(MainWindowController.toggleAgent(_:)), "l"),
-            item("New Conversation", #selector(MainWindowController.newConversation(_:)), "l", [.command, .shift]),
-            item("Rewrite Selection…", #selector(MainWindowController.inlineAI(_:)), "k"),
-            item("Review Changes", #selector(MainWindowController.reviewChanges(_:)), "d", [.command, .shift]),
+            item(L("Ask Claude"), #selector(MainWindowController.toggleAgent(_:)), "l"),
+            item(L("New Conversation"), #selector(MainWindowController.newConversation(_:)), "l", [.command, .shift]),
+            item(L("Rewrite Selection…"), #selector(MainWindowController.inlineAI(_:)), "k"),
+            item(L("Review Changes"), #selector(MainWindowController.reviewChanges(_:)), "d", [.command, .shift]),
         ])
-        let windowMenu = NSMenu(title: "Window")
-        windowMenu.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
-        windowMenu.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
-        let windowItem = NSMenuItem(title: "Window", action: nil, keyEquivalent: "")
+        let windowMenu = NSMenu(title: L("Window"))
+        windowMenu.addItem(item(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"))
+        windowMenu.addItem(item(L("Zoom"), #selector(NSWindow.performZoom(_:))))
+        let windowItem = NSMenuItem(title: L("Window"), action: nil, keyEquivalent: "")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
         NSApp.windowsMenu = windowMenu
         return main
+    }
+
+    // MARK: Language
+
+    /// 「言語」サブメニュー。選んだ値は UserDefaults に残し、次の起動から反映する
+    private func languageMenuItem() -> NSMenuItem {
+        let menu = NSMenu(title: L("Language"))
+        let saved = UserDefaults.standard.string(forKey: Language.defaultsKey)
+        let choices: [(String, String?)] = [
+            (L("System Default"), nil),
+            ("English", Language.english.rawValue),
+            ("日本語", Language.japanese.rawValue),
+        ]
+        for (title, value) in choices {
+            let item = NSMenuItem(title: title, action: #selector(chooseLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = value
+            item.state = saved == value ? .on : .off
+            menu.addItem(item)
+        }
+        let item = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        item.submenu = menu
+        return item
+    }
+
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        let value = sender.representedObject as? String
+        if let value {
+            UserDefaults.standard.set(value, forKey: Language.defaultsKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Language.defaultsKey)
+        }
+        sender.menu?.items.forEach { $0.state = $0 === sender ? .on : .off }
+        let next = Language.resolve(override: value, preferred: Locale.preferredLanguages)
+        guard next != Language.current else { return }
+
+        let alert = NSAlert()
+        alert.messageText = next == .japanese ? "Apus を再起動すると日本語になります" : "Restart Apus to switch to English"
+        alert.informativeText = next == .japanese ? "未保存の変更は保存してから再起動してください。" : "Save your changes before restarting."
+        alert.addButton(withTitle: next == .japanese ? "今すぐ再起動" : "Restart Now")
+        alert.addButton(withTitle: next == .japanese ? "あとで" : "Later")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        relaunch()
+    }
+
+    /// .app として起動しているときだけ自分を開き直す。swift run では終了だけする
+    private func relaunch() {
+        let bundle = Bundle.main.bundleURL
+        if bundle.pathExtension == "app" {
+            let process = Process()
+            // 現在のプロセスが終わるのを待ってから開く
+            let script = "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.1; done; open -n \"$0\""
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", script, bundle.path]
+            try? process.run()
+        }
+        NSApp.terminate(nil)
     }
 
     private func findItem(_ title: String, _ action: NSTextFinder.Action, _ key: String, _ modifiers: NSEvent.ModifierFlags) -> NSMenuItem {

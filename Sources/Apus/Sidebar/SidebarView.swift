@@ -31,7 +31,7 @@ final class SidebarView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate 
         outline.delegate = self
         outline.target = self
         outline.action = #selector(clicked)
-        outline.setAccessibilityLabel("Files")
+        outline.setAccessibilityLabel(L("Files"))
         scroll.documentView = outline
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true

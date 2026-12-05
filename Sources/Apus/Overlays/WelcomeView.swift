@@ -42,14 +42,14 @@ final class WelcomeView: NSView {
         let name = label("Apus", font: Theme.serif(84, .regular), color: Theme.text)
         let kern = NSMutableAttributedString(string: "Apus", attributes: [.font: Theme.serif(84, .regular), .foregroundColor: Theme.text, .kern: -2.5])
         name.attributedStringValue = kern
-        let tagline = label("Swift, without the weight.", font: Theme.serifItalic(24), color: Theme.muted)
+        let tagline = label(L("Swift, without the weight."), font: Theme.serifItalic(24), color: Theme.muted)
 
-        let open = FlatButton("Open Folder…", symbol: "folder")
+        let open = FlatButton(L("Open Folder…"), symbol: "folder")
         open.keyHint = "⌘O"
         open.labelFont = Theme.ui(13.5, .medium)
         open.tint = Theme.text
         open.onClick = { [weak self] in self?.onOpenFolder?() }
-        let new = FlatButton("New Swift Package…", symbol: "shippingbox")
+        let new = FlatButton(L("New Swift Package…"), symbol: "shippingbox")
         new.keyHint = "⇧⌘N"
         new.labelFont = Theme.ui(13.5, .medium)
         new.tint = Theme.text
@@ -59,7 +59,7 @@ final class WelcomeView: NSView {
         actions.alignment = .leading
         actions.spacing = 2
 
-        let recentTitle = label("Recent", font: Theme.ui(12, .semibold), color: Theme.faint)
+        let recentTitle = label(L("Recent"), font: Theme.ui(12, .semibold), color: Theme.faint)
         recentStack.orientation = .vertical
         recentStack.alignment = .leading
         recentStack.spacing = 0
@@ -97,7 +97,7 @@ final class WelcomeView: NSView {
     private func rebuildRecents() {
         recentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if recents.isEmpty {
-            let none = label("Folders you open appear here.", font: Theme.ui(12.5), color: Theme.faint)
+            let none = label(L("Folders you open appear here."), font: Theme.ui(12.5), color: Theme.faint)
             let wrapper = NSView()
             wrapper.translatesAutoresizingMaskIntoConstraints = false
             wrapper.addSubview(none)
@@ -182,7 +182,7 @@ final class RecentRow: NSControl {
         widthAnchor.constraint(equalToConstant: 460).isActive = true
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Open \(url.lastPathComponent)")
+        setAccessibilityLabel(L("Open {0}", url.lastPathComponent))
     }
     required init?(coder: NSCoder) { fatalError() }
     override func mouseEntered(with event: NSEvent) { hovering = true }

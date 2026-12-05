@@ -4,9 +4,9 @@ import ApusCore
 /// 右側の Claude パネル
 final class AgentPanel: NSView, NSTextViewDelegate {
     private let titleLabel = label("Claude", font: Theme.serif(16, .medium), color: Theme.text)
-    private let sessionLabel = label("New conversation", font: Theme.ui(11), color: Theme.faint)
+    private let sessionLabel = label(L("New conversation"), font: Theme.ui(11), color: Theme.faint)
     private let modeControl = ModeToggle()
-    private let modelButton = FlatButton("Default", symbol: nil)
+    private let modelButton = FlatButton(L("Default"), symbol: nil)
     private let newButton = FlatButton("", symbol: "square.and.pencil")
     private let transcript = NSTextView()
     private let transcriptScroll = NSScrollView()
@@ -31,7 +31,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
     private var lastWasTool = false
     private var model: String? {
         didSet {
-            modelButton.title = (model.map { $0.capitalized } ?? "Default model") + "  ▾"
+            modelButton.title = (model.map { $0.capitalized } ?? L("Default model")) + "  ▾"
             UserDefaults.standard.set(model, forKey: "claudeModel")
         }
     }
@@ -42,7 +42,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         wantsLayer = true
         layer?.backgroundColor = Theme.deep.cgColor
         model = UserDefaults.standard.string(forKey: "claudeModel")
-        modelButton.title = (model.map { $0.capitalized } ?? "Default model") + "  ▾"
+        modelButton.title = (model.map { $0.capitalized } ?? L("Default model")) + "  ▾"
         build()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -63,10 +63,10 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         modelButton.labelFont = Theme.ui(11.5, .medium)
         modelButton.onClick = { [weak self] in self?.showModelMenu() }
         newButton.onClick = { [weak self] in self?.newConversation() }
-        newButton.toolTip = "New conversation"
+        newButton.toolTip = L("New conversation")
         modeControl.onChange = { [weak self] mode in
             UserDefaults.standard.set(mode.rawValue, forKey: "agentMode")
-            self?.composer.placeholder = mode == .ask ? "Ask about this project…" : "Describe a change…"
+            self?.composer.placeholder = mode == .ask ? L("Ask about this project…") : L("Describe a change…")
         }
         if let saved = UserDefaults.standard.string(forKey: "agentMode"), let mode = AgentMode(rawValue: saved) {
             modeControl.mode = mode
@@ -152,7 +152,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
 
     private func showModelMenu() {
         let menu = NSMenu()
-        for (title, value) in [("Default", nil), ("Opus", "opus"), ("Sonnet", "sonnet"), ("Haiku", "haiku")] as [(String, String?)] {
+        for (title, value) in [(L("Default"), nil), ("Opus", "opus"), ("Sonnet", "sonnet"), ("Haiku", "haiku")] as [(String, String?)] {
             let item = NSMenuItem(title: title, action: #selector(pickModel(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = value
@@ -169,7 +169,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         transcript.textStorage?.setAttributedString(NSAttributedString())
         streamStart = nil
         toolMarks = [:]
-        sessionLabel.stringValue = "New conversation"
+        sessionLabel.stringValue = L("New conversation")
         setChanges([])
         emptyState.isHidden = false
     }
@@ -191,7 +191,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let session, !session.isRunning else { return }
         guard ClaudeRun.isAvailable else {
-            showFailure("The claude command was not found. Install Claude Code (https://claude.com/claude-code), then reopen Apus.")
+            showFailure(L("The claude command was not found. Install Claude Code (https://claude.com/claude-code), then reopen Apus."))
             return
         }
         emptyState.isHidden = true
@@ -232,8 +232,8 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         thinkingShown = true
         let style = NSMutableParagraphStyle()
         style.paragraphSpacing = 6
-        append(NSAttributedString(string: "Thinking…\n", attributes: [.font: Theme.serifItalic(13), .foregroundColor: Theme.faint, .paragraphStyle: style, .init("apus.thinking"): true]))
-        onStatus?("Claude is thinking…")
+        append(NSAttributedString(string: L("Thinking…\n"), attributes: [.font: Theme.serifItalic(13), .foregroundColor: Theme.faint, .paragraphStyle: style, .init("apus.thinking"): true]))
+        onStatus?(L("Claude is thinking…"))
     }
 
     private func removeThinking() {
@@ -258,7 +258,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
         case .started:
             break
         case .thinking:
-            if streamStart == nil { onStatus?("Claude is thinking…") }
+            if streamStart == nil { onStatus?(L("Claude is thinking…")) }
         case .textDelta(let text):
             removeThinking()
             if streamStart == nil {
@@ -267,7 +267,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
             }
             streamText += text
             scheduleRender()
-            onStatus?("Claude is writing…")
+            onStatus?(L("Claude is writing…"))
         case .textComplete(let text):
             removeThinking()
             if streamStart == nil {
@@ -290,7 +290,7 @@ final class AgentPanel: NSView, NSTextViewDelegate {
             if result.isError, !result.text.isEmpty { showFailure(result.text) }
             appendFooter(result)
             let turns = max(1, session?.turns ?? 1)
-            sessionLabel.stringValue = "\(turns) turn\(turns == 1 ? "" : "s"), resumable"
+            sessionLabel.stringValue = (turns == 1 ? L("1 turn, resumable") : L("{0} turns, resumable", turns))
             onStatus?("")
         }
     }

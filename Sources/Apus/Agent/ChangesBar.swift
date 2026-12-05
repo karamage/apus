@@ -11,7 +11,7 @@ final class ChangesBar: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = true
-        toolTip = "Review changes (⇧⌘D)"
+        toolTip = L("Review changes (⇧⌘D)")
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -29,7 +29,7 @@ final class ChangesBar: NSView {
             removed += stats.removed
         }
         let count = changes.count
-        let title = "\(count) file\(count == 1 ? "" : "s") changed" as NSString
+        let title = (count == 1 ? L("1 file changed") : L("{0} files changed", count)) as NSString
         let attrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(12, .medium), .foregroundColor: Theme.text]
         let y = (bounds.height - 15) / 2
         title.draw(at: NSPoint(x: 18, y: y), withAttributes: attrs)
@@ -40,7 +40,7 @@ final class ChangesBar: NSView {
         x += plus.size(withAttributes: plusAttrs).width + 8
         let minus = "−\(removed)" as NSString
         minus.draw(at: NSPoint(x: x, y: y + 0.5), withAttributes: [.font: Theme.mono(11.5, .medium), .foregroundColor: Theme.error])
-        let review = "Review" as NSString
+        let review = L("Review") as NSString
         let reviewAttrs: [NSAttributedString.Key: Any] = [.font: Theme.ui(12, .semibold), .foregroundColor: Theme.dawn]
         let size = review.size(withAttributes: reviewAttrs)
         review.draw(at: NSPoint(x: bounds.width - size.width - 18, y: y), withAttributes: reviewAttrs)

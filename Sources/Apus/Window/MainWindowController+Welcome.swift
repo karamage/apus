@@ -30,10 +30,10 @@ extension MainWindowController {
             let xcode = Toolchain.hasXcode()
             DispatchQueue.main.async {
                 view.toolchain = [
-                    ("Swift", swift != nil, swift ?? "not found"),
-                    ("Claude Code", claude?.exitCode == 0, claude?.exitCode == 0 ? claudeVersion : "not found"),
+                    ("Swift", swift != nil, swift ?? L("not found")),
+                    ("Claude Code", claude?.exitCode == 0, claude?.exitCode == 0 ? claudeVersion : L("not found")),
                     ("sourcekit-lsp", lsp, ""),
-                    ("Xcode", xcode, xcode ? "found, used for iOS targets" : "not needed"),
+                    ("Xcode", xcode, xcode ? L("found, used for iOS targets") : L("not needed")),
                 ]
             }
         }
@@ -44,18 +44,18 @@ extension MainWindowController {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Open"
-        panel.message = "Choose a Swift package, an Xcode project folder, or any folder of Swift files."
+        panel.prompt = L("Open")
+        panel.message = L("Choose a Swift package, an Xcode project folder, or any folder of Swift files.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         openWorkspace(url)
     }
 
     @objc func newPackage(_ sender: Any?) {
         let panel = NSSavePanel()
-        panel.title = "New Swift Package"
-        panel.prompt = "Create"
+        panel.title = L("New Swift Package")
+        panel.prompt = L("Create")
         panel.nameFieldStringValue = "MyPackage"
-        panel.message = "Apus runs swift package init in a new folder with this name."
+        panel.message = L("Apus runs swift package init in a new folder with this name.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -66,8 +66,8 @@ extension MainWindowController {
         let result = Shell.runSync("swift", ["package", "init", "--type", "executable"], cwd: url.path, timeout: 30)
         if result?.exitCode != 0 {
             let alert = NSAlert()
-            alert.messageText = "swift package init failed"
-            alert.informativeText = result?.stderr ?? "The swift command was not found."
+            alert.messageText = L("swift package init failed")
+            alert.informativeText = result?.stderr ?? L("The swift command was not found.")
             alert.runModal()
             return
         }

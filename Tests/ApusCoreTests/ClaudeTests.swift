@@ -13,7 +13,7 @@ import Testing
         return
     }
     #expect(!session.isEmpty)
-    #expect(events.contains { if case .toolUse(_, "Read", "Read a.swift", "/work/demo/a.swift") = $0 { return true }; return false })
+    #expect(events.contains { if case .toolUse(_, "Read", L("Read {0}", "a.swift"), "/work/demo/a.swift") = $0 { return true }; return false })
     #expect(events.contains { if case .toolResult(_, false, let p) = $0 { return p.contains("let x = 1") }; return false })
     let streamed = events.compactMap { if case .textDelta(let t) = $0 { return t }; return nil }.joined()
     let completed = events.compactMap { if case .textComplete(let t) = $0 { return t }; return nil }.last

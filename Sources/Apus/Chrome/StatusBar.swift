@@ -81,7 +81,7 @@ final class StatusBar: NSView {
         switch lspState {
         case .ready: rightItem("sourcekit-lsp", dot: Theme.ok)
         case .starting: rightItem("sourcekit-lsp", dot: Theme.warning)
-        case .unavailable: rightItem("no language server", color: Theme.faint, dot: Theme.faint)
+        case .unavailable: rightItem(L("no language server"), color: Theme.faint, dot: Theme.faint)
         case .off: break
         }
         if !position.isEmpty { rightItem(position) }

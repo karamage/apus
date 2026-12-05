@@ -6,7 +6,7 @@ final class ChangeReview: OverlayView {
     private let fileList = ReviewFileList()
     private let diffView = DiffTextView()
     private let diffScroll = NSScrollView()
-    private let title = label("Changes by Claude", font: Theme.serif(18, .medium), color: Theme.text)
+    private let title = label(L("Changes by Claude"), font: Theme.serif(18, .medium), color: Theme.text)
     private let subtitle = label("", font: Theme.ui(12), color: Theme.muted)
     private var changes: [ProjectSnapshot.Change] = []
     private let session: AgentSession
@@ -16,18 +16,18 @@ final class ChangeReview: OverlayView {
         self.session = session
         super.init(frame: .zero)
         changes = session.lastChanges
-        let revertFile = FlatButton("Revert file", symbol: "arrow.uturn.backward")
+        let revertFile = FlatButton(L("Revert file"), symbol: "arrow.uturn.backward")
         revertFile.onClick = { [weak self] in self?.revertSelected() }
-        let revertAll = FlatButton("Revert all")
+        let revertAll = FlatButton(L("Revert all"))
         revertAll.onClick = { [weak self] in self?.revertAll() }
-        let open = FlatButton("Open file")
+        let open = FlatButton(L("Open file"))
         open.onClick = { [weak self] in
             guard let self, self.changes.indices.contains(self.fileList.selected) else { return }
             let path = self.changes[self.fileList.selected].path
             self.dismiss()
             self.onOpen?(path)
         }
-        let done = FlatButton("Keep all", symbol: "checkmark")
+        let done = FlatButton(L("Keep all"), symbol: "checkmark")
         done.isProminent = true
         done.onClick = { [weak self] in self?.dismiss() }
         let buttons = NSStackView(views: [revertAll, revertFile, open, done])
@@ -98,7 +98,7 @@ final class ChangeReview: OverlayView {
             return ReviewFileList.Entry(path: change.path, kind: change.kind, added: stats.added, removed: stats.removed)
         }
         let total = fileList.entries.reduce((0, 0)) { ($0.0 + $1.added, $0.1 + $1.removed) }
-        subtitle.stringValue = "\(changes.count) file\(changes.count == 1 ? "" : "s")   +\(total.0)  −\(total.1)"
+        subtitle.stringValue = (changes.count == 1 ? L("1 file") : L("{0} files", changes.count)) + "   +\(total.0)  −\(total.1)"
         fileList.selected = min(fileList.selected, max(0, changes.count - 1))
         if changes.isEmpty {
             dismiss()

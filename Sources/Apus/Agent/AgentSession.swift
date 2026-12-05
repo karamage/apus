@@ -47,7 +47,8 @@ final class AgentSession {
                     You are working inside Apus, a lightweight native IDE for Swift. The project root is the \
                     current working directory. Apus shows the user every file you change as a diff they can \
                     revert, so edit files directly instead of pasting whole files into the reply. Keep replies \
-                    short and concrete. \(mode == .ask ? "This turn is read-only: explain, do not edit." : "")
+                    short and concrete. \(mode == .ask ? "This turn is read-only: explain, do not edit." : "") \
+                    \(Language.current == .japanese ? "The user's interface is in Japanese; reply in Japanese." : "")
                     \(context ?? "")
                     """
                 let invocation = ClaudeInvocation(

@@ -172,11 +172,11 @@ final class EditorView: NSView, NSTextViewDelegate {
     func close(_ document: Document) {
         if document.isDirty {
             let alert = NSAlert()
-            alert.messageText = "Save changes to \(document.name)?"
-            alert.informativeText = "Your changes will be lost if you close without saving."
-            alert.addButton(withTitle: "Save")
-            alert.addButton(withTitle: "Cancel")
-            alert.addButton(withTitle: "Don’t Save")
+            alert.messageText = L("Save changes to {0}?", document.name)
+            alert.informativeText = L("Your changes will be lost if you close without saving.")
+            alert.addButton(withTitle: L("Save"))
+            alert.addButton(withTitle: L("Cancel"))
+            alert.addButton(withTitle: L("Don’t Save"))
             let response = alert.runModal()
             if response == .alertSecondButtonReturn { return }
             if response == .alertFirstButtonReturn { try? workspace?.save(document) }

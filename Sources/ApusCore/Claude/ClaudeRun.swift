@@ -2,6 +2,8 @@ import Foundation
 
 /// 1 回の claude 実行。イベントはメインスレッドへ渡す前提で、呼び出し元のキューで受ける
 public final class ClaudeRun: @unchecked Sendable {
+    /// 利用者が止めたときに onFailure へ渡す文言。呼び出し側はこれと比べて止めたかどうかを見分ける
+    public static let stoppedMessage = L("Stopped.")
     private var process: StreamingProcess?
     private let parser = ClaudeEventParser()
     private let lock = NSLock()
@@ -47,9 +49,9 @@ public final class ClaudeRun: @unchecked Sendable {
                 self.lock.unlock()
                 if !sawResult {
                     if cancelled {
-                        onFailure("Stopped.")
+                        onFailure(Self.stoppedMessage)
                     } else {
-                        onFailure(tail.isEmpty ? "claude exited with code \(code)." : tail)
+                        onFailure(tail.isEmpty ? L("claude exited with code {0}.", code) : tail)
                     }
                 }
             })
@@ -57,7 +59,7 @@ public final class ClaudeRun: @unchecked Sendable {
         do {
             try process.start()
         } catch {
-            onFailure("Could not start claude: \(error.localizedDescription)")
+            onFailure(L("Could not start claude: {0}", error.localizedDescription))
         }
     }
 

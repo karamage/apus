@@ -31,11 +31,11 @@ final class InlinePrompt: NSView, NSTextFieldDelegate {
         field.textColor = Theme.text
         field.delegate = self
         field.placeholderAttributedString = NSAttributedString(
-            string: "Tell Claude how to change the selection", attributes: [.font: Theme.serifItalic(14), .foregroundColor: Theme.faint])
+            string: L("Tell Claude how to change the selection"), attributes: [.font: Theme.serifItalic(14), .foregroundColor: Theme.faint])
         field.translatesAutoresizingMaskIntoConstraints = false
         addSubview(field)
         addSubview(status)
-        status.stringValue = "⏎ rewrite   esc cancel"
+        status.stringValue = L("⏎ rewrite   esc cancel")
         NSLayoutConstraint.activate([
             glyph.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
             glyph.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -64,7 +64,7 @@ final class InlinePrompt: NSView, NSTextFieldDelegate {
 
     func setWorking(_ working: Bool) {
         field.isEditable = !working
-        status.stringValue = working ? "Rewriting…   esc cancel" : "⏎ rewrite   esc cancel"
+        status.stringValue = working ? L("Rewriting…   esc cancel") : L("⏎ rewrite   esc cancel")
         status.textColor = working ? Theme.dawn : Theme.faint
         if working, !Theme.reduceMotion {
             let gradient = CAGradientLayer()

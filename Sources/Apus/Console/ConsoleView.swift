@@ -5,7 +5,7 @@ import ApusCore
 final class ConsoleView: NSView {
     let textView = NSTextView()
     let scroll = NSScrollView()
-    let titleLabel = label("Output", font: Theme.ui(11.5, .semibold), color: Theme.text)
+    let titleLabel = label(L("Output"), font: Theme.ui(11.5, .semibold), color: Theme.text)
     let detailLabel = label("", font: Theme.ui(11.5), color: Theme.muted)
     let actions = NSStackView()
     var onOpenIssue: ((BuildIssue) -> Void)?
@@ -67,7 +67,7 @@ final class ConsoleView: NSView {
         pendingLines = []
         textView.textStorage?.setAttributedString(
             NSAttributedString(string: "$ \(command)\n", attributes: [.font: Theme.mono(11.5, .medium), .foregroundColor: Theme.text]))
-        titleLabel.stringValue = "Output"
+        titleLabel.stringValue = L("Output")
         detailLabel.stringValue = command
     }
 
@@ -123,11 +123,11 @@ final class ConsoleView: NSView {
         let seconds = String(format: "%.1fs", duration)
         let summary: String
         if code == 0 {
-            summary = warnings > 0 ? "Succeeded in \(seconds) with \(warnings) warning\(warnings == 1 ? "" : "s")" : "Succeeded in \(seconds)"
+            summary = warnings > 0 ? (warnings == 1 ? L("Succeeded in {0} with 1 warning", seconds) : L("Succeeded in {0} with {1} warnings", seconds, warnings)) : L("Succeeded in {0}", seconds)
         } else if code == 15 || code == -15 {
-            summary = "Stopped"
+            summary = L("Stopped")
         } else {
-            summary = errors > 0 ? "Failed with \(errors) error\(errors == 1 ? "" : "s") in \(seconds)" : "Exited with code \(code) after \(seconds)"
+            summary = errors > 0 ? (errors == 1 ? L("Failed with 1 error in {0}", seconds) : L("Failed with {0} errors in {1}", errors, seconds)) : L("Exited with code {0} after {1}", code, seconds)
         }
         textView.textStorage?.append(
             NSAttributedString(string: "\n" + summary + "\n", attributes: [.font: Theme.ui(12, .medium), .foregroundColor: code == 0 ? Theme.ok : Theme.error]))

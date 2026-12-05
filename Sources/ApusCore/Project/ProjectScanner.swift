@@ -9,10 +9,10 @@ public enum ProjectKind: Sendable, Equatable {
 
     public var label: String {
         switch self {
-        case .swiftPackage: return "Swift Package"
-        case .xcodeProject: return "Xcode Project"
-        case .xcodeWorkspace: return "Xcode Workspace"
-        case .folder: return "Folder"
+        case .swiftPackage: return L("Swift Package")
+        case .xcodeProject: return L("Xcode Project")
+        case .xcodeWorkspace: return L("Xcode Workspace")
+        case .folder: return L("Folder")
         }
     }
 }

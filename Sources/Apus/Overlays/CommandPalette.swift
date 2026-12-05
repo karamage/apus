@@ -3,8 +3,17 @@ import ApusCore
 
 struct PaletteCommand {
     var title: String
+    /// 英語の名前。日本語 UI でも英字で打って探せるように残す
+    var english: String
     var key: String
     var action: () -> Void
+
+    init(_ english: String, _ japanese: String, key: String, action: @escaping () -> Void) {
+        self.title = L(english, japanese)
+        self.english = english
+        self.key = key
+        self.action = action
+    }
 }
 
 /// ⌘P でファイル、⇧⌘P（または > から打つ）でコマンド、: で行番号へ
@@ -31,7 +40,7 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
         field.delegate = self
         field.translatesAutoresizingMaskIntoConstraints = false
         field.placeholderAttributedString = NSAttributedString(
-            string: mode == .files ? "Go to file   ( > for commands, : for line )" : "Run a command",
+            string: mode == .files ? L("Go to file   ( > for commands, : for line )") : L("Run a command"),
             attributes: [.font: Theme.serifItalic(16), .foregroundColor: Theme.faint])
         if mode == .commands { field.stringValue = "> " }
         card.addSubview(field)
@@ -84,16 +93,25 @@ final class CommandPalette: OverlayView, NSTextFieldDelegate {
         }
     }
 
+    /// 表示名で探し、当たらなかったコマンドは英語名でも探す。英語名で当たったものは強調しない
+    private func rankCommands(_ query: String) -> [(PaletteCommand, FuzzyMatch)] {
+        var ranked = Fuzzy.rank(query, commands) { $0.title }.map { ($0.item, $0.match) }
+        let found = Set(ranked.map(\.0.title))
+        let rest = commands.filter { !found.contains($0.title) && $0.english != $0.title }
+        ranked += Fuzzy.rank(query, rest) { $0.english }.map { ($0.item, FuzzyMatch(score: $0.match.score, positions: [])) }
+        return ranked.sorted { $0.1.score > $1.1.score }
+    }
+
     private func refresh() {
         let query = field.stringValue
         if query.hasPrefix(">") {
             let q = query.dropFirst().trimmingCharacters(in: .whitespaces)
-            let ranked = q.isEmpty ? commands.map { ($0, FuzzyMatch(score: 0, positions: [])) } : Fuzzy.rank(q, commands) { $0.title }.map { ($0.item, $0.match) }
+            let ranked = q.isEmpty ? commands.map { ($0, FuzzyMatch(score: 0, positions: [])) } : rankCommands(q)
             list.rows = ranked.map { PaletteList.Row(title: $0.0.title, detail: "", key: $0.0.key, positions: $0.1.positions, positionsInDetail: false) }
             list.payload = ranked.map { $0.0 }
         } else if query.hasPrefix(":") {
             let number = Int(query.dropFirst().trimmingCharacters(in: .whitespaces))
-            list.rows = [PaletteList.Row(title: number.map { "Go to line \($0)" } ?? "Type a line number", detail: "", key: "⏎", positions: [], positionsInDetail: false)]
+            list.rows = [PaletteList.Row(title: number.map { L("Go to line {0}", $0) } ?? L("Type a line number"), detail: "", key: "⏎", positions: [], positionsInDetail: false)]
             list.payload = [number as Any]
         } else {
             let source: [String]

@@ -111,7 +111,7 @@ extension MainWindowController {
             onFailure: { message in
                 DispatchQueue.main.async { [weak self] in
                     self?.closeInlinePrompt()
-                    self?.statusBar.activity = message == "Stopped." ? "" : "Claude: \(message.prefix(120))"
+                    self?.statusBar.activity = message == ClaudeRun.stoppedMessage ? "" : "Claude: \(message.prefix(120))"
                 }
             })
     }
@@ -120,7 +120,7 @@ extension MainWindowController {
         defer { closeInlinePrompt() }
         editor.mark(nil)
         guard !failed else {
-            statusBar.activity = "Claude could not rewrite the selection."
+            statusBar.activity = L("Claude could not rewrite the selection.")
             return
         }
         var code = answer
@@ -138,7 +138,7 @@ extension MainWindowController {
         if NSMaxRange(range) > ns.length || ns.substring(with: range) != original {
             target = ns.range(of: original)
             guard target.location != NSNotFound else {
-                statusBar.activity = "The code changed while Claude was working; nothing was replaced."
+                statusBar.activity = L("The code changed while Claude was working; nothing was replaced.")
                 return
             }
         }

@@ -97,8 +97,8 @@ extension MainWindowController {
         }
         let range = editor.textView.selectedRange()
         let position = document.position(at: range.location)
-        var text = "Ln \(position.line + 1), Col \(position.character + 1)"
-        if range.length > 0 { text += "  (\(range.length) selected)" }
+        var text = L("Ln {0}, Col {1}", position.line + 1, position.character + 1)
+        if range.length > 0 { text += L("  ({0} selected)", range.length) }
         statusBar.position = text
     }
 
@@ -112,11 +112,11 @@ extension MainWindowController {
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard let workspace, workspace.documents.contains(where: \.isDirty) else { return true }
         let alert = NSAlert()
-        alert.messageText = "Save changes before closing?"
-        alert.informativeText = "Some files in \(workspace.name) have unsaved changes."
-        alert.addButton(withTitle: "Save All")
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Don’t Save")
+        alert.messageText = L("Save changes before closing?")
+        alert.informativeText = L("Some files in {0} have unsaved changes.", workspace.name)
+        alert.addButton(withTitle: L("Save All"))
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: L("Don’t Save"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             workspace.saveAll()
