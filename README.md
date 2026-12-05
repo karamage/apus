@@ -45,7 +45,7 @@ Building iOS apps needs the iOS SDK and the Simulator, and Apple ships those onl
 You need macOS 14 or later and the Command Line Tools (`xcode-select --install`). For the Claude features, install [Claude Code](https://claude.com/claude-code) 2.1.314 or later and sign in once in a terminal.
 
 ```sh
-git clone https://github.com/apus-ide/apus.git
+git clone https://github.com/karamage/apus.git
 cd apus
 scripts/install.sh      # builds Apus.app, copies it to /Applications, adds the `apus` command
 apus .                  # open the current folder

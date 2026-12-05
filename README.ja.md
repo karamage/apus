@@ -45,7 +45,7 @@ iOS アプリのビルドには iOS SDK とシミュレータが要ります。A
 macOS 14 以降と Command Line Tools（`xcode-select --install`）が必要です。Claude の機能を使うには、[Claude Code](https://claude.com/claude-code) 2.1.314 以降を入れて、ターミナルで一度ログインしておいてください。
 
 ```sh
-git clone https://github.com/apus-ide/apus.git
+git clone https://github.com/karamage/apus.git
 cd apus
 scripts/install.sh      # Apus.app を作って /Applications に入れ、apus コマンドを追加する
 apus .                  # 今いるフォルダを開く
