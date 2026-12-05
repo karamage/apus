@@ -229,3 +229,5 @@ footer .lang a { margin-left: 18px; }
 .hero-copy p:lang(ja) { font-style: normal; font-size: clamp(18px, 1.8vw, 23px); line-height: 1.7; }
 .lede:lang(ja) { font-size: clamp(28px, 3.6vw, 50px); line-height: 1.35; letter-spacing: 0.01em; max-width: 18em; }
 .split .lede:lang(ja) { font-size: clamp(26px, 2.8vw, 40px); }
+.install .download { margin: 36px 0 28px; }
+.install .meta { color: var(--faint); font-size: 14px; }

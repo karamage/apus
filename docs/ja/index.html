@@ -24,7 +24,7 @@
 <link rel="icon" href="../media/icon.png">
 <link rel="apple-touch-icon" href="../media/icon.png">
 <link rel="stylesheet" href="../style.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Apus", "alternateName": "Apus IDE", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Integrated development environment", "operatingSystem": "macOS 14 or later", "description": "Apus は Xcode なしで Swift を書ける、無料でオープンソースの macOS 向けエディタです。sourcekit-lsp による補完と診断、SwiftPM のビルド・実行・テスト、Claude Code を内蔵。1.8 MB、依存ライブラリなし。", "url": "https://karamage.github.io/apus/ja/", "image": "https://karamage.github.io/apus/media/og.jpg", "screenshot": "https://karamage.github.io/apus/media/agent.jpg", "fileSize": "1.8MB", "softwareRequirements": "Xcode Command Line Tools", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "programmingLanguage": "Swift", "codeRepository": "https://github.com/karamage/apus", "inLanguage": "ja"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Apus", "alternateName": "Apus IDE", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Integrated development environment", "operatingSystem": "macOS 14 or later", "description": "Apus は Xcode なしで Swift を書ける、無料でオープンソースの macOS 向けエディタです。sourcekit-lsp による補完と診断、SwiftPM のビルド・実行・テスト、Claude Code を内蔵。1.8 MB、依存ライブラリなし。", "url": "https://karamage.github.io/apus/ja/", "image": "https://karamage.github.io/apus/media/og.jpg", "screenshot": "https://karamage.github.io/apus/media/agent.jpg", "fileSize": "1.8MB", "softwareRequirements": "Xcode Command Line Tools", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "programmingLanguage": "Swift", "codeRepository": "https://github.com/karamage/apus", "downloadUrl": "https://github.com/karamage/apus/releases/latest/download/Apus.dmg", "softwareVersion": "0.1.0", "inLanguage": "ja"}</script>
 </head>
 <body>
 <div class="horizon" aria-hidden="true"><i></i></div>
@@ -43,9 +43,9 @@
   <div class="hero-copy">
     <p><strong>Xcode を開かずに Swift を書く、</strong>macOS ネイティブのエディタ。隣では Claude が手を貸します。</p>
     <div class="actions">
-      <a class="button" href="#install">
+      <a class="button" href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4 7l4 4 4-4M2.5 14h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Apus をインストール
+        Mac 版をダウンロード
       </a>
       <a class="link" href="https://github.com/karamage/apus">GitHub のソース<span>MIT</span></a>
     </div>
@@ -178,6 +178,16 @@
     <div class="prose">
       <p>macOS 14 以降と Command Line Tools が必要です。Claude を使うには <a href="https://claude.com/claude-code">Claude Code</a> を入れて、ターミナルで一度ログインしておいてください。</p>
     </div>
+    <div class="actions download">
+      <a class="button" href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4 7l4 4 4-4M2.5 14h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Apus.dmg をダウンロード
+      </a>
+      <span class="meta">Apple シリコン / Intel 対応 · 署名・公証済み</span>
+    </div>
+    <div class="prose">
+      <p>DMG を開き、Apus を「アプリケーション」にドラッグします。ターミナルから <code>apus .</code> でフォルダを開きたいときや、自分でビルドしたいときはソースから入れてください。</p>
+    </div>
     <pre id="install-steps"><button class="copy" type="button" data-copy="#install-code" data-done="コピーしました">コピー</button><code id="install-code"><span class="c"># Command Line Tools がなければ、最初に一度だけ</span>
 <span class="p">$ </span>xcode-select --install
 
@@ -186,7 +196,7 @@
 <span class="p">$ </span>scripts/install.sh
 <span class="p">$ </span>apus .</code></pre>
     <div class="prose needs">
-      <p><code>scripts/install.sh</code> は Apus.app を作って /Applications に入れ、<code>apus</code> コマンドを追加します。アプリはアドホック署名なので、初回は右クリックから「開く」を選んでください。</p>
+      <p><code>scripts/install.sh</code> は Apus.app を作って /Applications に入れ、<code>apus</code> コマンドを追加します。</p>
     </div>
   </section>
 </main>

@@ -24,7 +24,7 @@
 <link rel="icon" href="media/icon.png">
 <link rel="apple-touch-icon" href="media/icon.png">
 <link rel="stylesheet" href="style.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Apus", "alternateName": "Apus IDE", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Integrated development environment", "operatingSystem": "macOS 14 or later", "description": "Apus is a free, open-source Swift editor for macOS that works without Xcode. Completion and diagnostics from sourcekit-lsp, SwiftPM build, run and test, and Claude Code built in. 1.8 MB, no dependencies.", "url": "https://karamage.github.io/apus/", "image": "https://karamage.github.io/apus/media/og.jpg", "screenshot": "https://karamage.github.io/apus/media/agent.jpg", "fileSize": "1.8MB", "softwareRequirements": "Xcode Command Line Tools", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "programmingLanguage": "Swift", "codeRepository": "https://github.com/karamage/apus", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Apus", "alternateName": "Apus IDE", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Integrated development environment", "operatingSystem": "macOS 14 or later", "description": "Apus is a free, open-source Swift editor for macOS that works without Xcode. Completion and diagnostics from sourcekit-lsp, SwiftPM build, run and test, and Claude Code built in. 1.8 MB, no dependencies.", "url": "https://karamage.github.io/apus/", "image": "https://karamage.github.io/apus/media/og.jpg", "screenshot": "https://karamage.github.io/apus/media/agent.jpg", "fileSize": "1.8MB", "softwareRequirements": "Xcode Command Line Tools", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "programmingLanguage": "Swift", "codeRepository": "https://github.com/karamage/apus", "downloadUrl": "https://github.com/karamage/apus/releases/latest/download/Apus.dmg", "softwareVersion": "0.1.0", "inLanguage": "en"}</script>
 </head>
 <body>
 <div class="horizon" aria-hidden="true"><i></i></div>
@@ -43,9 +43,9 @@
   <div class="hero-copy">
     <p><strong>A native macOS editor for Swift</strong> that doesn’t need Xcode, with Claude working beside you.</p>
     <div class="actions">
-      <a class="button" href="#install">
+      <a class="button" href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4 7l4 4 4-4M2.5 14h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Install Apus
+        Download for Mac
       </a>
       <a class="link" href="https://github.com/karamage/apus">Source on GitHub<span>MIT</span></a>
     </div>
@@ -178,6 +178,16 @@
     <div class="prose">
       <p>You need macOS 14 or later and the Command Line Tools. For Claude, install <a href="https://claude.com/claude-code">Claude Code</a> and sign in once in a terminal.</p>
     </div>
+    <div class="actions download">
+      <a class="button" href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9M4 7l4 4 4-4M2.5 14h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download Apus.dmg
+      </a>
+      <span class="meta">Apple silicon and Intel · signed and notarized</span>
+    </div>
+    <div class="prose">
+      <p>Open the DMG and drag Apus to Applications. To open folders from a terminal with <code>apus .</code>, or to build it yourself, use the source:</p>
+    </div>
     <pre id="install-steps"><button class="copy" type="button" data-copy="#install-code">Copy</button><code id="install-code"><span class="c"># once, if you don’t have the Command Line Tools</span>
 <span class="p">$ </span>xcode-select --install
 
@@ -186,7 +196,7 @@
 <span class="p">$ </span>scripts/install.sh
 <span class="p">$ </span>apus .</code></pre>
     <div class="prose needs">
-      <p><code>scripts/install.sh</code> builds Apus.app, copies it to /Applications and adds the <code>apus</code> command. The app is signed ad hoc, so the first time, right-click it and choose Open.</p>
+      <p><code>scripts/install.sh</code> builds Apus.app, copies it to /Applications and adds the <code>apus</code> command.</p>
     </div>
   </section>
 </main>
