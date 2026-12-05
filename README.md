@@ -4,8 +4,8 @@
 
 <p align="center"><em>Swift, without the weight.</em></p>
 
-<p align="center">A native macOS editor for Swift that doesn’t need Xcode, with Claude Code built in.<br>
-<a href="README.ja.md">日本語</a></p>
+<p align="center">A lightweight, native Swift IDE for macOS that works without Xcode, with Claude Code built in.<br>
+<a href="https://karamage.github.io/apus/"><strong>Website</strong></a> · <a href="#install">Install</a> · <a href="README.ja.md">日本語</a></p>
 
 ![Apus with the Claude panel open](docs/media/agent.jpg)
 

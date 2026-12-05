@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://karamage.github.io/apus/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://karamage.github.io/apus/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://karamage.github.io/apus/ja/"/>
+  </url>
+  <url>
+    <loc>https://karamage.github.io/apus/ja/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://karamage.github.io/apus/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://karamage.github.io/apus/ja/"/>
+  </url>
+</urlset>
