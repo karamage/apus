@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">A native macOS code editor for Swift that works with only the Command Line Tools, no Xcode. Completion from sourcekit-lsp, SwiftPM build, run and test, and Claude Code as an AI coding agent.<br>
-<a href="https://karamage.github.io/apus/"><strong>Website</strong></a> · <a href="#install">Install</a> · <a href="#faq">FAQ</a> · <a href="README.ja.md">日本語</a></p>
+<a href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg"><strong>Download</strong></a> · <a href="https://karamage.github.io/apus/"><strong>Website</strong></a> · <a href="#install">Install</a> · <a href="#faq">FAQ</a> · <a href="README.ja.md">日本語</a></p>
 
 ![Apus, a Swift editor for macOS, with the Claude panel open next to the code](docs/media/agent.jpg)
 
@@ -106,6 +106,14 @@ Apus finds Xcode in `/Applications` even when `xcode-select` still points at the
 - Command Line Tools: `xcode-select --install`
 - For the AI features: [Claude Code](https://claude.com/claude-code), signed in once in a terminal
 
+**Download**
+
+[**Download Apus.dmg**](https://github.com/karamage/apus/releases/latest/download/Apus.dmg) (Apple silicon and Intel), open it and drag Apus to Applications. The app is signed with Developer ID and notarized by Apple, so it opens without warnings. Older versions are on the [Releases](https://github.com/karamage/apus/releases) page.
+
+**Build from source**
+
+Building it yourself also adds the `apus` command for opening folders from a terminal.
+
 ```sh
 git clone https://github.com/karamage/apus.git
 cd apus
@@ -113,7 +121,7 @@ scripts/install.sh      # builds Apus.app, copies it to /Applications, adds the 
 apus .                  # open the current folder
 ```
 
-`scripts/bundle.sh` alone builds `build/Apus.app` without installing it (`scripts/bundle.sh universal` builds for Apple silicon and Intel). The app is ad-hoc signed; on first launch, right-click it and choose Open.
+`scripts/bundle.sh` alone builds `build/Apus.app` without installing it (`scripts/bundle.sh universal` builds for Apple silicon and Intel).
 
 ## Keyboard shortcuts
 

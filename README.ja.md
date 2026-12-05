@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">Command Line Tools だけで動く、macOS ネイティブの Swift エディタです。Xcode は要りません。sourcekit-lsp による補完、SwiftPM のビルド・実行・テスト、AI コーディングエージェントとしての Claude Code を備えています。<br>
-<a href="https://karamage.github.io/apus/ja/"><strong>Web サイト</strong></a> · <a href="#インストール">インストール</a> · <a href="#よくある質問">よくある質問</a> · <a href="README.md">English</a></p>
+<a href="https://github.com/karamage/apus/releases/latest/download/Apus.dmg"><strong>ダウンロード</strong></a> · <a href="https://karamage.github.io/apus/ja/"><strong>Web サイト</strong></a> · <a href="#インストール">インストール</a> · <a href="#よくある質問">よくある質問</a> · <a href="README.md">English</a></p>
 
 ![コードの隣に Claude パネルを開いた、macOS 向け Swift エディタ Apus](docs/media/agent.jpg)
 
@@ -106,6 +106,14 @@ iOS アプリのビルドには iOS SDK とシミュレータが要ります。A
 - Command Line Tools：`xcode-select --install`
 - AI 機能を使う場合：[Claude Code](https://claude.com/claude-code)。ターミナルで一度ログインしておいてください
 
+**ダウンロード**
+
+[**Apus.dmg をダウンロード**](https://github.com/karamage/apus/releases/latest/download/Apus.dmg)（Apple シリコン / Intel 対応）し、開いて Apus を「アプリケーション」にドラッグしてください。アプリは Developer ID で署名し、Apple の公証を受けているので、警告なしで開けます。過去のバージョンは [Releases](https://github.com/karamage/apus/releases) にあります。
+
+**ソースからビルド**
+
+自分でビルドすると、ターミナルからフォルダを開く `apus` コマンドも入ります。
+
 ```sh
 git clone https://github.com/karamage/apus.git
 cd apus
@@ -113,7 +121,7 @@ scripts/install.sh      # Apus.app を作って /Applications に入れ、apus �
 apus .                  # 今いるフォルダを開く
 ```
 
-`scripts/bundle.sh` だけを実行すると、インストールせずに `build/Apus.app` を作ります（`scripts/bundle.sh universal` で Apple シリコンと Intel の両方向け）。アプリはアドホック署名なので、初回は右クリックから「開く」を選んでください。
+`scripts/bundle.sh` だけを実行すると、インストールせずに `build/Apus.app` を作ります（`scripts/bundle.sh universal` で Apple シリコンと Intel の両方向け）。
 
 ## キーボードショートカット
 
